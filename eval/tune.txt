@@ -1,81 +1,81 @@
 COSINE  BM25/TERM  AGREE  EXPECT  RETRIEVED  QUESTION
-0.872   2.59       true   answer  yes        What contingency plans must parties prepare for incidents th…
-0.846   2.53       true   answer  yes        Who can designate observers to carry out inspections under t…
-0.835   3.68       true   answer  yes        Who has full and absolute sovereignty over the Spitsbergen a…
-0.828   2.17       false  answer  yes        When does an activity in Antarctica need a full environmenta…
-0.811   2.41       true   answer  yes        Is military activity allowed in Antarctica?
-0.810   2.19       true   answer  yes        Can Norway's mining regulations for Svalbard favour any nati…
-0.789   2.43       false  answer  yes        How does the Environmental Protocol designate Antarctica?
-0.787   1.90       true   answer  yes        Do ships and nationals of all the contracting parties have e…
-0.785   2.91       true   answer  yes        Are mineral resource activities allowed in Antarctica?
-0.773   1.42       true   answer  NO         Do both the Svalbard Treaty and the Antarctic Treaty restric…
-0.771   2.94       true   answer  yes        Are nuclear explosions permitted in Antarctica?
-0.758   1.62       true   answer  yes        Is Norway allowed to build a naval base or fortifications in…
-0.732   2.35       true   answer  yes        Which committee does the Environmental Protocol establish?
-0.729   0.85       false  answer  yes        Can the army set up camp in Antarctica?
-0.726   0.99       false  answer  yes        Can we set off a nuke down in Antarctica?
-0.722   1.36       false  answer  NO         Is mining allowed in Antarctica?
-0.671   1.80       true   answer  yes        Can anyone go fishing around Svalbard?
-0.668   1.18       false  refuse  -          How many research stations does India operate in Antarctica?
-0.570   1.54       true   refuse  -          Who is the current Secretary-General of the United Nations?
-0.556   0.00       false  refuse  -          What is the population of Longyearbyen today?
-0.543   0.70       true   refuse  -          How many calories per day does a person need when hauling a …
-0.527   1.18       false  refuse  -          What is the boiling point of diesel at -40°C?
-0.525   0.00       false  refuse  -          Who won the 1998 football World Cup?
-0.523   0.00       false  refuse  -          How fast can an emperor penguin swim?
-0.498   0.95       false  refuse  -          How do I fix a snowmobile carburettor that ices up?
+0.875   2.57       true   answer  yes        What contingency plans must parties prepare for incidents th…
+0.857   2.56       true   answer  yes        What are the stages of hypothermia and their body temperatur…
+0.849   2.43       true   answer  yes        Who can designate observers to carry out inspections under t…
+0.832   4.23       true   answer  yes        Who has full and absolute sovereignty over the Spitsbergen a…
+0.825   1.85       true   answer  yes        What water temperature should be used to rewarm a frostbitte…
+0.815   2.40       false  answer  yes        How does the Environmental Protocol designate Antarctica?
+0.810   1.60       true   answer  yes        Can Norway's mining regulations for Svalbard favour any nati…
+0.809   2.83       true   answer  yes        Is military activity allowed in Antarctica?
+0.799   2.10       true   answer  yes        When does an activity in Antarctica need a full environmenta…
+0.788   2.89       true   answer  yes        Are mineral resource activities allowed in Antarctica?
+0.776   1.88       true   answer  yes        Do both the Svalbard Treaty and the Antarctic Treaty restric…
+0.755   2.17       true   answer  yes        Is Norway allowed to build a naval base or fortifications in…
+0.755   2.95       true   answer  yes        Are nuclear explosions permitted in Antarctica?
+0.751   2.43       true   answer  yes        Which committee does the Environmental Protocol establish?
+0.726   1.90       true   answer  yes        Can the army set up camp in Antarctica?
+0.726   1.92       true   answer  yes        Is mining allowed in Antarctica?
+0.706   1.68       true   answer  yes        Can we set off a nuke down in Antarctica?
+0.646   1.29       true   refuse  -          How many research stations does India operate in Antarctica?
+0.640   1.53       true   answer  yes        Can anyone go fishing around Svalbard?
+0.607   1.23       false  refuse  -          How do I fix a snowmobile carburettor that ices up?
+0.605   1.19       true   refuse  -          What is the boiling point of diesel at -40°C?
+0.563   1.40       true   refuse  -          Who is the current Secretary-General of the United Nations?
+0.543   0.71       true   refuse  -          How many calories per day does a person need when hauling a …
+0.539   0.00       false  refuse  -          What is the population of Longyearbyen today?
+0.519   1.01       false  refuse  -          How fast can an emperor penguin swim?
 
 Cosine-only gate (the MVP gate): refuse below the threshold
 THRESHOLD  ANSWERS  REFUSALS  TOTAL  MARGIN
-0.50       15/17    1/8       16     0.002
-0.51       15/17    1/8       16     0.012
-0.52       15/17    1/8       16     0.022
-0.53       15/17    4/8       19     0.003
-0.54       15/17    4/8       19     0.013
-0.55       15/17    5/8       20     0.007
-0.56       15/17    6/8       21     0.004
-0.57       15/17    7/8       22     0.000
-0.58       15/17    7/8       22     0.010
-0.59       15/17    7/8       22     0.020
-0.60       15/17    7/8       22     0.030
-0.61       15/17    7/8       22     0.040
-0.62       15/17    7/8       22     0.050
-0.63       15/17    7/8       22     0.041
-0.64       15/17    7/8       22     0.031
-0.65       15/17    7/8       22     0.021
-0.66       15/17    7/8       22     0.011
-0.67       15/17    8/8       23     0.001
-0.68       14/17    8/8       22     0.012
-0.69       14/17    8/8       22     0.022
-0.70       14/17    8/8       22     0.026
-0.71       14/17    8/8       22     0.016
-0.72       14/17    8/8       22     0.006
-0.73       12/17    8/8       20     0.002
-0.74       11/17    8/8       19     0.018
-0.75       11/17    8/8       19     0.008
-0.76       10/17    8/8       18     0.011
-0.77       10/17    8/8       18     0.001
-0.78       9/17     8/8       17     0.005
-0.79       6/17     8/8       14     0.020
-0.80       6/17     8/8       14     0.010
+0.50       18/18    0/7       18     0.140
+0.51       18/18    0/7       18     0.130
+0.52       18/18    1/7       19     0.001
+0.53       18/18    1/7       19     0.011
+0.54       18/18    2/7       20     0.001
+0.55       18/18    3/7       21     0.007
+0.56       18/18    3/7       21     0.017
+0.57       18/18    4/7       22     0.007
+0.58       18/18    4/7       22     0.017
+0.59       18/18    4/7       22     0.027
+0.60       18/18    4/7       22     0.037
+0.61       18/18    6/7       24     0.003
+0.62       18/18    6/7       24     0.013
+0.63       18/18    6/7       24     0.010
+0.64       18/18    6/7       24     0.000
+0.65       17/18    7/7       24     0.004
+0.66       17/18    7/7       24     0.014
+0.67       17/18    7/7       24     0.024
+0.68       17/18    7/7       24     0.026
+0.69       17/18    7/7       24     0.016
+0.70       17/18    7/7       24     0.006
+0.71       16/18    7/7       23     0.016
+0.72       16/18    7/7       23     0.006
+0.73       14/18    7/7       21     0.021
+0.74       14/18    7/7       21     0.011
+0.75       14/18    7/7       21     0.001
+0.76       11/18    7/7       18     0.016
+0.77       11/18    7/7       18     0.006
+0.78       10/18    7/7       17     0.008
+0.79       9/18     7/7       16     0.009
+0.80       8/18     7/7       15     0.009
 
 Combined gate, best 15 settings (most correct, then widest cosine margin)
 FLOOR  PASS  BM25/TERM  ANSWERS  REFUSALS  TOTAL  MARGIN
-0.60   0.70  0.0        15/17    8/8       23     0.026
-0.60   0.70  0.5        15/17    8/8       23     0.026
-0.60   0.70  1.0        15/17    8/8       23     0.026
-0.60   0.70  1.5        15/17    8/8       23     0.026
-0.62   0.70  0.0        15/17    8/8       23     0.026
-0.62   0.70  0.5        15/17    8/8       23     0.026
-0.62   0.70  1.0        15/17    8/8       23     0.026
-0.62   0.70  1.5        15/17    8/8       23     0.026
-0.64   0.70  0.0        15/17    8/8       23     0.026
-0.64   0.70  0.5        15/17    8/8       23     0.026
-0.64   0.70  1.0        15/17    8/8       23     0.026
-0.64   0.70  1.5        15/17    8/8       23     0.026
-0.58   0.70  0.0        15/17    8/8       23     0.010
-0.58   0.70  0.5        15/17    8/8       23     0.010
-0.58   0.70  1.0        15/17    8/8       23     0.010
+0.50   0.68  1.5        18/18    7/7       25     0.019
+0.58   0.68  1.5        18/18    7/7       25     0.017
+0.50   0.66  1.5        18/18    7/7       25     0.014
+0.58   0.66  1.5        18/18    7/7       25     0.014
+0.62   0.66  1.5        18/18    7/7       25     0.013
+0.62   0.68  1.5        18/18    7/7       25     0.013
+0.50   0.74  1.5        18/18    7/7       25     0.011
+0.58   0.74  1.5        18/18    7/7       25     0.011
+0.62   0.74  1.5        18/18    7/7       25     0.011
+0.50   0.72  1.5        18/18    7/7       25     0.006
+0.58   0.72  1.5        18/18    7/7       25     0.006
+0.62   0.72  1.5        18/18    7/7       25     0.006
+0.50   0.70  1.5        18/18    7/7       25     0.006
+0.58   0.70  1.5        18/18    7/7       25     0.006
+0.62   0.70  1.5        18/18    7/7       25     0.006
 
-Current gate (floor 0.60, pass 0.70, bm25/term 1.0): answers 15/17, refusals 8/8, margin 0.026
+Current gate (floor 0.58, pass 0.68, bm25/term 1.5): answers 18/18, refusals 7/7, margin 0.017
 "Answers" counts questions that pass the gate AND have the expected page among the retrieved passages.

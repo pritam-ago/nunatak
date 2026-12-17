@@ -23,12 +23,13 @@ type Probe struct {
 
 // RetrievedHit reports whether results contain every expected reference.
 func RetrievedHit(q Question, results []index.Result) bool {
-	for _, ref := range q.Refs() {
+	for _, g := range q.Groups() {
 		found := false
 		for _, r := range results {
-			if strings.EqualFold(r.Chunk.Doc, ref.Doc) && abs(r.Chunk.Page-ref.Page) <= PageTolerance {
-				found = true
-				break
+			for _, ref := range g {
+				if matches(r.Chunk.Doc, r.Chunk.Page, ref) {
+					found = true
+				}
 			}
 		}
 		if !found {

@@ -25,6 +25,8 @@ type Question struct {
 	Page   int    `json:"page,omitempty"`
 	// Also lists further pages the answer must cite (cross-document questions).
 	Also []Ref `json:"also,omitempty"`
+	// Alt lists other pages that answer the question as well as Doc/Page.
+	Alt []Ref `json:"alt,omitempty"`
 }
 
 // Asker answers a question; *answer.Engine implements it.
@@ -50,6 +52,8 @@ type Report struct {
 	Refuse            int
 	RefuseCorrect     int
 	AvgLatencyMS      float64
+	CitCorrect        int // citations pointing at an expected page
+	CitTotal          int // citations in answers to answerable questions
 }
 
 // Load reads and validates a questions file.
@@ -90,9 +94,9 @@ func Score(q Question, r answer.Response) (bool, string) {
 	for _, c := range r.Citations {
 		cited = append(cited, fmt.Sprintf("%s p.%d", c.Doc, c.Page))
 	}
-	for _, ref := range q.Refs() {
-		if !citesRef(r.Citations, ref) {
-			return false, fmt.Sprintf("missing %s p.%d; cited %s", ref.Doc, ref.Page, strings.Join(cited, ", "))
+	for _, g := range q.Groups() {
+		if !citesGroup(r.Citations, g) {
+			return false, fmt.Sprintf("missing %s p.%d; cited %s", g[0].Doc, g[0].Page, strings.Join(cited, ", "))
 		}
 	}
 	return true, "cited " + strings.Join(cited, ", ")
@@ -104,12 +108,36 @@ type Ref struct {
 	Page int    `json:"page"`
 }
 
-// Refs lists every reference an answer must cite: Doc/Page plus Also.
-func (q Question) Refs() []Ref {
-	if q.Doc == "" {
-		return q.Also
+// Groups lists what an answer must cite: one group per required source.
+// The first group is Doc/Page or any of Alt; each Also entry is a group.
+// An answer is correct if it cites at least one reference in every group.
+func (q Question) Groups() [][]Ref {
+	var gs [][]Ref
+	if q.Doc != "" {
+		gs = append(gs, append([]Ref{{Doc: q.Doc, Page: q.Page}}, q.Alt...))
 	}
-	return append([]Ref{{Doc: q.Doc, Page: q.Page}}, q.Also...)
+	for _, a := range q.Also {
+		gs = append(gs, []Ref{a})
+	}
+	return gs
+}
+
+// Refs lists every acceptable reference.
+func (q Question) Refs() []Ref {
+	var out []Ref
+	for _, g := range q.Groups() {
+		out = append(out, g...)
+	}
+	return out
+}
+
+func citesGroup(cs []answer.Citation, g []Ref) bool {
+	for _, ref := range g {
+		if citesRef(cs, ref) {
+			return true
+		}
+	}
+	return false
 }
 
 func citesRef(cs []answer.Citation, ref Ref) bool {
@@ -169,6 +197,9 @@ func Run(ctx context.Context, a Asker, qs []Question, progress func(i int, o Out
 				rep.RefuseCorrect++
 			}
 		}
+		cc, ct := CitationAccuracy(q, o.Resp)
+		rep.CitCorrect += cc
+		rep.CitTotal += ct
 		rep.Outcomes = append(rep.Outcomes, o)
 		if progress != nil {
 			progress(i, o)
@@ -197,8 +228,8 @@ func (r Report) Table() string {
 
 // Summary is the three headline numbers.
 func (r Report) Summary() string {
-	return fmt.Sprintf("Answerable correct: %d/%d (cited doc+page within ±%d)\nRefusals correct:   %d/%d\nAverage latency:    %.0f ms\n",
-		r.AnswerableCorrect, r.Answerable, PageTolerance, r.RefuseCorrect, r.Refuse, r.AvgLatencyMS)
+	return fmt.Sprintf("Answerable correct: %d/%d (cited doc+page within ±%d)\nRefusals correct:   %d/%d\nCitation accuracy:  %s\nAverage latency:    %.0f ms (warm model)\n",
+		r.AnswerableCorrect, r.Answerable, PageTolerance, r.RefuseCorrect, r.Refuse, r.CitationAccuracyText(), r.AvgLatencyMS)
 }
 
 // Markdown renders the report for eval/results.md.
@@ -209,7 +240,8 @@ func (r Report) Markdown(meta string) string {
 	b.WriteString("| Metric | Result |\n|---|---|\n")
 	fmt.Fprintf(&b, "| Answerable correct (doc + page ±%d) | %d/%d |\n", PageTolerance, r.AnswerableCorrect, r.Answerable)
 	fmt.Fprintf(&b, "| Refusals correct | %d/%d |\n", r.RefuseCorrect, r.Refuse)
-	fmt.Fprintf(&b, "| Average latency | %.0f ms |\n\n", r.AvgLatencyMS)
+	fmt.Fprintf(&b, "| Citation accuracy | %s |\n", r.CitationAccuracyText())
+	fmt.Fprintf(&b, "| Average latency (warm model) | %.0f ms |\n\n", r.AvgLatencyMS)
 	b.WriteString("| # | OK | Expect | Want | Top score | ms | Question | Result |\n|---|---|---|---|---|---|---|---|\n")
 	for i, o := range r.Outcomes {
 		fmt.Fprintf(&b, "| %d | %s | %s | %s | %.2f | %d | %s | %s |\n", i+1, mark(o.Correct), o.Expect, want(o.Question),
@@ -247,4 +279,48 @@ func abs(x int) int {
 		return -x
 	}
 	return x
+}
+
+// CitationAccuracy is the share of citations, in answers to answerable
+// questions, that point at an expected page (±1).
+func (r Report) CitationAccuracy() float64 {
+	if r.CitTotal == 0 {
+		return 0
+	}
+	return float64(r.CitCorrect) / float64(r.CitTotal)
+}
+
+// CitationAccuracyText formats CitationAccuracy with its counts.
+func (r Report) CitationAccuracyText() string {
+	if r.CitTotal == 0 {
+		return "n/a"
+	}
+	return fmt.Sprintf("%.0f%% (%d/%d)", 100*r.CitationAccuracy(), r.CitCorrect, r.CitTotal)
+}
+
+// Setup is one configuration in an ablation.
+type Setup struct {
+	Name  string
+	Asker Asker
+}
+
+// AblationRow is one setup's results.
+type AblationRow struct {
+	Name   string
+	Report Report
+}
+
+// AblationMarkdown renders the ablation table.
+func AblationMarkdown(rows []AblationRow) string {
+	var b strings.Builder
+	if len(rows) == 0 {
+		return ""
+	}
+	a, r := rows[0].Report.Answerable, rows[0].Report.Refuse
+	fmt.Fprintf(&b, "| Setup | Correct answers (/%d) | Correct refusals (/%d) | Citation accuracy | Avg latency |\n|---|---|---|---|---|\n", a, r)
+	for _, row := range rows {
+		rep := row.Report
+		fmt.Fprintf(&b, "| %s | %d | %d | %s | %.0f ms |\n", row.Name, rep.AnswerableCorrect, rep.RefuseCorrect, rep.CitationAccuracyText(), rep.AvgLatencyMS)
+	}
+	return b.String()
 }

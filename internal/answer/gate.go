@@ -23,7 +23,7 @@ type Gate struct {
 }
 
 // DefaultGate holds the tuned defaults.
-var DefaultGate = Gate{Floor: 0.60, Pass: 0.70, MinBM25: 1.0}
+var DefaultGate = Gate{Floor: 0.58, Pass: 0.68, MinBM25: 1.5}
 
 // GateDecision is the gate's verdict with a human-readable reason.
 type GateDecision struct {

@@ -52,3 +52,24 @@ func TestRunReport(t *testing.T) {
 		t.Fatalf("markdown:\n%s", md)
 	}
 }
+
+func TestScoreGroups(t *testing.T) {
+	q := Question{Q: "x", Expect: "answer", Doc: "a", Page: 5, Alt: []Ref{{Doc: "b", Page: 5}},
+		Also: []Ref{{Doc: "c", Page: 1}}}
+	cite := func(refs ...Ref) answer.Response {
+		var cs []answer.Citation
+		for _, r := range refs {
+			cs = append(cs, answer.Citation{Doc: r.Doc, Page: r.Page})
+		}
+		return answer.Response{Citations: cs}
+	}
+	if ok, _ := Score(q, cite(Ref{"b", 5}, Ref{"c", 1})); !ok {
+		t.Error("alternative page plus the also page should pass")
+	}
+	if ok, _ := Score(q, cite(Ref{"a", 5})); ok {
+		t.Error("missing the also page should fail")
+	}
+	if c, n := CitationAccuracy(q, cite(Ref{"a", 5}, Ref{"z", 9})); c != 1 || n != 2 {
+		t.Errorf("citation accuracy %d/%d", c, n)
+	}
+}

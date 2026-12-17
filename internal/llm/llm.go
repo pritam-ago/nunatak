@@ -54,7 +54,7 @@ func (c *Client) Chat(ctx context.Context, system, user string) (string, error) 
 		Message message `json:"message"`
 	}
 	if err := ollama.PostJSON(ctx, c.BaseURL, "/api/chat", c.Model, Timeout, req, &resp); err != nil {
-		return "", err
+		return "", ollama.WithLoadHint(err, c.Model)
 	}
 	// Belt and braces: drop any reasoning block a model emits anyway.
 	out := thinkBlock.ReplaceAllString(resp.Message.Content, "")

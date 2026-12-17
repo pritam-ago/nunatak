@@ -1,24 +1,37 @@
 # Eval
 
-`questions.json` is a list of cases:
+`questions.json` holds 25 cases: 18 answerable and 7 that must be refused.
 
 ```json
-{"q": "question text", "expect": "answer" | "refuse", "doc": "file-name-without-.pdf", "page": 3}
+{"q": "question text", "expect": "answer" | "refuse",
+ "doc": "file-name-without-.pdf", "page": 3,
+ "alt":  [{"doc": "...", "page": 5}],
+ "also": [{"doc": "...", "page": 1}]}
 ```
 
-- `expect: "answer"`: correct if Nunatak answers and cites `doc` within ±1 page of `page`.
+- `expect: "answer"`: correct if Nunatak answers and cites `doc` within ±1 page of `page` (or any `alt` page instead), plus every `also` page (cross-document questions).
 - `expect: "refuse"`: correct if Nunatak replies `Not in the library.`
+- Pages are physical PDF page numbers (1 = first page of the file), the same numbers ingest stores. Every expected page was checked against the extracted text, not against the retriever.
 
-Run it with `nunatak eval --file eval/questions.json`. The table goes to the terminal and the report to `eval/results.md`.
+What the set covers:
 
-Pages are physical PDF page numbers (1 = first page of the file), the same numbers ingest stores.
+| Kind | Count |
+|---|---|
+| Formal treaty and Protocol questions | 11 |
+| Casual wording ("Is mining allowed?", "Can the army set up camp…", "set off a nuke") | 4 |
+| Safety documents (frostbite rewarming, hypothermia stages) | 2 |
+| Cross-document (Svalbard + Antarctic Treaty on military use) | 1 |
+| Off-topic or near-miss refusals (diesel at -40°C, Longyearbyen population, Indian stations, …) | 7 |
 
-## TODO: extend to 25 questions
+## Commands
 
-The starter set has 10 questions (7 answerable from the Svalbard and Antarctic treaties, 3 refusals). Extend it to 25 before the full review:
+```sh
+nunatak eval                    # full system; writes eval/results.md
+nunatak eval --ablation         # vectors only → +BM25 → +gate → +citation check → +expansion
+nunatak tune                    # gate threshold sweep, no LLM calls; output saved in eval/tune.txt
+nunatak bench --synthetic 20000 # HNSW recall@5 and latency; output saved in eval/bench.txt
+```
 
-- [ ] 6+ questions on the Environmental Protocol (`environmental-protocol`): mineral resource ban (Art. 7), environmental impact assessment (Art. 8), Committee for Environmental Protection (Art. 11), emergency response (Art. 15)
-- [ ] 2+ more Antarctic Treaty questions: territorial claims (Art. IV, p.2), scientific exchange (Art. III, p.2)
-- [ ] 2+ safety-mode questions once a field safety manual is in the library (frostbite, crevasse rescue)
-- [ ] 2+ near-miss refusals: questions that sound polar but that no document answers
-- [ ] Verify every expected page against the PDF, not against the retriever
+Latency is measured with the models already loaded. Before the questions, eval unloads both models and times the first embedding and chat calls; it reports that cold load separately.
+
+Results from the latest run are in [results.md](results.md).

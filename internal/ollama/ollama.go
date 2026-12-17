@@ -158,3 +158,39 @@ func RequireModels(ctx context.Context, baseURL string, models ...string) error 
 	}
 	return nil
 }
+
+// Unload asks Ollama to free a model's memory now (keep_alive 0), so the
+// next call measures a cold load. Embedding models are unloaded through
+// /api/embed, chat models through /api/generate.
+func Unload(ctx context.Context, baseURL, model string, embedding bool) error {
+	var out map[string]any
+	if embedding {
+		return PostJSON(ctx, baseURL, "/api/embed", model, 30*time.Second,
+			map[string]any{"model": model, "input": "unload", "keep_alive": 0}, &out)
+	}
+	return PostJSON(ctx, baseURL, "/api/generate", model, 30*time.Second,
+		map[string]any{"model": model, "keep_alive": 0}, &out)
+}
+
+// loadFailure matches Ollama errors that mean a model could not be loaded.
+var loadFailure = []string{"memory", "failed to load", "unable to load", "llama runner", "cuda", "out of vram", "timed out"}
+
+// WithLoadHint adds a smaller-model suggestion to errors that look like
+// the chat model failed to load (usually not enough free RAM or VRAM).
+func WithLoadHint(err error, model string) error {
+	if err == nil {
+		return nil
+	}
+	msg := strings.ToLower(err.Error())
+	for _, s := range loadFailure {
+		if strings.Contains(msg, s) {
+			smaller := "a smaller model"
+			if strings.HasPrefix(model, "qwen3:") && model != "qwen3:4b" && model != "qwen3:1.7b" {
+				smaller = "qwen3:4b"
+			}
+			return fmt.Errorf("%w\nIf %s cannot load on this machine (not enough free memory), try %s:  ollama pull %s  and run with  --chat-model %s",
+				err, model, smaller, strings.TrimPrefix(smaller, "a "), smaller)
+		}
+	}
+	return err
+}
