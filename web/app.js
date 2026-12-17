@@ -73,15 +73,50 @@
   }
 
   // --- passage dialog ---
-  let current = { byTag: {} };
-  function openPassage(tag) {
+  let current = { byTag: {}, claims: {}, question: "" };
+  // --- highlighting: find the passage sentence that supports a claim ---
+  const STOP = new Set("the of and to in a is be shall by for with as on that this or any which are from at it all their such its an have has not other may will these those under between each can do does what how who when where why there if into than then them they you your".split(" "));
+  function words(s) {
+    return (s.toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => w.length > 2 && !STOP.has(w));
+  }
+  function sentencesOf(text) {
+    return text.match(/[^.!?;]+[.!?;]*\s*/g) || [text];
+  }
+  // bestSentence returns the index of the passage sentence sharing the most
+  // words with the claim (ties: the earlier sentence), or -1.
+  function bestSentence(sents, claim) {
+    const want = new Set(words(claim || ""));
+    let best = -1, bestScore = 0;
+    sents.forEach((s, i) => {
+      const score = words(s).filter((w) => want.has(w)).length;
+      if (score > bestScore) { best = i; bestScore = score; }
+    });
+    return best;
+  }
+
+  function openPassage(tag, claim) {
     const c = current.byTag[tag];
     if (!c) return;
     $("p-tag").textContent = c.tag;
     $("p-doc").textContent = c.doc;
     $("p-page").textContent = "page " + c.page;
-    $("p-text").textContent = c.text;
+    const box = $("p-text");
+    box.textContent = "";
+    const sents = sentencesOf(c.text);
+    const hit = bestSentence(sents, claim || current.claims[tag] || current.question);
+    sents.forEach((s, i) => {
+      if (i === hit) {
+        const mark = document.createElement("mark");
+        mark.textContent = s;
+        box.appendChild(mark);
+      } else {
+        box.appendChild(document.createTextNode(s));
+      }
+    });
+    $("p-note").textContent = hit >= 0 ? "Highlighted: the sentence that best matches the cited claim." : "";
     $("passage").showModal();
+    const m = box.querySelector("mark");
+    if (m) m.scrollIntoView({ block: "center" });
   }
 
   function chip(c, inline) {
@@ -90,20 +125,30 @@
     b.className = "chip" + (inline ? " inline" : "");
     b.textContent = inline ? c.tag : `${c.tag} · ${c.doc}, p.${c.page}`;
     b.title = `${c.doc}, page ${c.page}`;
-    b.addEventListener("click", () => openPassage(c.tag));
+    b.addEventListener("click", () => openPassage(c.tag, inline ? b.dataset.claim : undefined));
     return b;
   }
 
   // Render answer text, turning [S1] / [S1, S2] into clickable chips.
+  // Each chip remembers the sentence it supports, for highlighting.
   function renderAnswer(el, text, byTag) {
     el.textContent = "";
+    current.claims = {};
     const re = /\[\s*S\d+(?:\s*(?:[,;&-]|and)\s*(?:and\s+)?S?\d+)*\s*\]/g;
     let last = 0, m;
     while ((m = re.exec(text)) !== null) {
       el.appendChild(document.createTextNode(text.slice(last, m.index)));
+      // The claim is the text since the previous sentence end.
+      const upto = text.slice(0, m.index);
+      const start = Math.max(upto.lastIndexOf(". "), upto.lastIndexOf("] ")) + 1;
+      const claim = upto.slice(start);
       for (const n of m[0].match(/\d+/g)) {
         const c = byTag["S" + n];
-        if (c) el.appendChild(chip(c, true));
+        if (!c) continue;
+        const b = chip(c, true);
+        b.dataset.claim = claim;
+        current.claims[c.tag] = (current.claims[c.tag] || "") + " " + claim;
+        el.appendChild(b);
       }
       last = m.index + m[0].length;
     }
@@ -112,6 +157,15 @@
 
   function show(res) {
     current.byTag = {};
+    current.claims = {};
+    current.question = res.question;
+    const rw = $("rewrites");
+    if (res.rewrites && res.rewrites.length) {
+      rw.textContent = "Rewrote your question as: " + res.rewrites.map((r) => "“" + r + "”").join(", ");
+      rw.hidden = false;
+    } else {
+      rw.hidden = true;
+    }
     for (const c of res.citations) current.byTag[c.tag] = c;
 
     const safety = $("safety");
@@ -180,6 +234,10 @@
   form.addEventListener("submit", (e) => { e.preventDefault(); ask(); });
   q.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); }
+  });
+  // "/" focuses the question box from anywhere on the page.
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== q && !$("passage").open) { e.preventDefault(); q.focus(); }
   });
 
   // --- sync panel ---

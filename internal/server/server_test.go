@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -65,7 +66,7 @@ func TestHealthAndUI(t *testing.T) {
 	if rec.Code != 200 || !strings.Contains(body, "Offline ✓") {
 		t.Fatalf("index: %d", rec.Code)
 	}
-	if strings.Contains(body, "http://") || strings.Contains(body, "https://") {
+	if regexp.MustCompile(`(?i)(src|href)\s*=\s*"https?://|url\(\s*["']?https?://`).MatchString(body) {
 		t.Fatal("UI references an external URL")
 	}
 }

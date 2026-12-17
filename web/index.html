@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nunatak · Polar Librarian</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23011E12%27/%3E%3Cpath d=%27M2 27 L12 9 L17 17 L21 12 L30 27 Z%27 fill=%27%23FFC440%27/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,6 +30,7 @@
       <textarea id="q" rows="2" maxlength="1000" placeholder="Ask the library… e.g. Can military bases be built in Antarctica?" required></textarea>
       <button type="submit" id="ask-btn">Ask</button>
     </form>
+    <p class="hint">Press <kbd>Enter</kbd> to ask, <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line, <kbd>/</kbd> to jump here.</p>
     <div class="examples" id="examples" aria-label="Example questions"></div>
 
     <section id="result" hidden>
@@ -40,6 +42,7 @@
 
       <article id="answer" class="answer">
         <p id="answer-text"></p>
+        <p id="rewrites" class="rewrites" hidden></p>
         <div id="chips" class="chips"></div>
       </article>
 
@@ -57,6 +60,7 @@
           <button class="close" aria-label="Close">×</button>
         </header>
         <blockquote id="p-text"></blockquote>
+        <p id="p-note" class="p-note"></p>
       </form>
     </dialog>
   </main>
