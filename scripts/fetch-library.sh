@@ -6,11 +6,13 @@ set -eu
 DIR="$(cd "$(dirname "$0")/.." && pwd)/library"
 mkdir -p "$DIR"
 
-# name|url  (URLs checked 2026-12-17)
+# name|url  (URLs checked 2026-12-17; safety documents checked 2026-12-17)
 LIST='
 antarctic-treaty|https://documents.ats.aq/keydocs/vol_1/vol1_2_AT_Antarctic_Treaty_e.pdf
 environmental-protocol|https://documents.ats.aq/keydocs/vol_1/vol1_4_AT_Protocol_on_EP_e.pdf
 svalbard-treaty|https://mam.tubitak.gov.tr/wp-content/uploads/sites/129/Svalbard-Treaty-Svalbard-Antlasmasi.pdf
+alaska-cold-stress|https://labor.alaska.gov/lss/pads/Cold_Stress.pdf
+montana-hypothermia|https://dphhs.mt.gov/assets/BHDD/DDP/MedicalDirector/Hypothermia.pdf
 '
 
 fail=0
@@ -36,5 +38,5 @@ done <<EOF_LIST
 $LIST
 EOF_LIST
 
-echo "Done. Next: nunatak ingest --library ./library"
+echo "Done. Next: nunatak ingest --library ./library --lang en"
 exit "$fail"

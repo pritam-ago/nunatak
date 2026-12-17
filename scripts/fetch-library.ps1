@@ -11,6 +11,8 @@ $docs = [ordered]@{
   'antarctic-treaty'       = 'https://documents.ats.aq/keydocs/vol_1/vol1_2_AT_Antarctic_Treaty_e.pdf'
   'environmental-protocol' = 'https://documents.ats.aq/keydocs/vol_1/vol1_4_AT_Protocol_on_EP_e.pdf'
   'svalbard-treaty'        = 'https://mam.tubitak.gov.tr/wp-content/uploads/sites/129/Svalbard-Treaty-Svalbard-Antlasmasi.pdf'
+  'alaska-cold-stress'     = 'https://labor.alaska.gov/lss/pads/Cold_Stress.pdf'
+  'montana-hypothermia'    = 'https://dphhs.mt.gov/assets/BHDD/DDP/MedicalDirector/Hypothermia.pdf'
 }
 
 function Test-CompletePdf([string]$path) {
@@ -46,5 +48,5 @@ foreach ($name in $docs.Keys) {
   }
 }
 
-Write-Host "Done. Next: .\nunatak.exe ingest --library .\library"
+Write-Host "Done. Next: .\nunatak.exe ingest --library .\library --lang en"
 if ($failed -gt 0) { exit 1 }

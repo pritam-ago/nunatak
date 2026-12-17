@@ -1,0 +1,29 @@
+{
+  "documents": {
+    "antarctic-treaty": {
+      "title": "The Antarctic Treaty (1959)",
+      "source": "https://documents.ats.aq/keydocs/vol_1/vol1_2_AT_Antarctic_Treaty_e.pdf",
+      "tags": ["treaty"]
+    },
+    "environmental-protocol": {
+      "title": "Protocol on Environmental Protection to the Antarctic Treaty (1991)",
+      "source": "https://documents.ats.aq/keydocs/vol_1/vol1_4_AT_Protocol_on_EP_e.pdf",
+      "tags": ["treaty"]
+    },
+    "svalbard-treaty": {
+      "title": "Svalbard (Spitsbergen) Treaty (1920), Turkish/English edition",
+      "source": "https://mam.tubitak.gov.tr/wp-content/uploads/sites/129/Svalbard-Treaty-Svalbard-Antlasmasi.pdf",
+      "tags": ["treaty"]
+    },
+    "alaska-cold-stress": {
+      "title": "Physical Agent Data Sheet: Cold Stress (Alaska Dept. of Labor and Workforce Development)",
+      "source": "https://labor.alaska.gov/lss/pads/Cold_Stress.pdf",
+      "tags": ["safety"]
+    },
+    "montana-hypothermia": {
+      "title": "Hypothermia and Cold Related Injuries (Montana DPHHS, Health and Safety Guidelines)",
+      "source": "https://dphhs.mt.gov/assets/BHDD/DDP/MedicalDirector/Hypothermia.pdf",
+      "tags": ["safety"]
+    }
+  }
+}

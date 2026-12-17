@@ -85,5 +85,9 @@ func pageText(r *pdf.Reader, num int) (text string, err error) {
 	if p.V.IsNull() {
 		return "", fmt.Errorf("page not found")
 	}
-	return p.GetPlainText(nil)
+	text, err = p.GetPlainText(nil)
+	if err != nil {
+		return "", err
+	}
+	return fixGlyphs(p, text), nil
 }
