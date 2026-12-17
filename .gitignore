@@ -1,0 +1,19 @@
+# Built index and runtime data
+data/
+
+# Binaries
+/nunatak
+/nunatak.exe
+*.exe
+*.test
+*.out
+dist/
+
+# Library PDFs are downloaded locally, not committed
+library/*.pdf
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
