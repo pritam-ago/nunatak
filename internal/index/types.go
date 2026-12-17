@@ -9,6 +9,8 @@ type Chunk struct {
 	Doc     string `json:"doc"`  // file name without extension
 	Page    int    `json:"page"` // 1-based page number
 	Text    string `json:"text"`
+	// Deleted marks a chunk removed by an incremental update (a tombstone).
+	Deleted bool `json:"deleted,omitempty"`
 }
 
 // Hit is a scored position in the chunk list, as returned by one search method.
@@ -30,6 +32,7 @@ type Result struct {
 // Retrieval is the output of a retriever for one query.
 type Retrieval struct {
 	Results []Result
+	Signals Signals
 	// TopCosine is the best cosine similarity over the whole library. The
 	// evidence gate uses it to decide whether the library can answer at all.
 	TopCosine float64

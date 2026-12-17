@@ -1,6 +1,6 @@
 // Package answer turns a question into a cited answer or a refusal: the
-// evidence gate, prompt construction, citation mapping and checking, and
-// safety mode.
+// evidence gate, query expansion, prompt construction, citation mapping and
+// checking, and safety mode.
 package answer
 
 import (
@@ -16,13 +16,13 @@ import (
 
 // Defaults.
 const (
-	DefaultMinScore = 0.55
-	DefaultTopK     = 5
+	DefaultTopK       = 5
+	DefaultExpandBand = 0.10
 )
 
 // Refusal reasons, reported in Response.RefusalReason.
 const (
-	ReasonGate      = "gate"           // best cosine below the threshold; no LLM call
+	ReasonGate      = "gate"           // the evidence gate refused; no answer LLM call
 	ReasonModel     = "model"          // the model said the sources do not answer it
 	ReasonCitations = "citation_check" // the answer failed the citation check
 	ReasonEmpty     = "empty_library"  // nothing has been ingested
@@ -38,24 +38,45 @@ type Citation struct {
 
 // Response is the result of one question; it is also the /api/ask reply.
 type Response struct {
-	Question      string     `json:"question"`
-	Answer        string     `json:"answer"`
-	Refused       bool       `json:"refused"`
-	RefusalReason string     `json:"refusal_reason,omitempty"`
-	Safety        bool       `json:"safety"`
-	SafetyPassage *Citation  `json:"safety_passage,omitempty"`
-	Citations     []Citation `json:"citations"`
-	TopScore      float64    `json:"top_score"`
-	LatencyMS     int64      `json:"latency_ms"`
+	Question      string       `json:"question"`
+	Answer        string       `json:"answer"`
+	Refused       bool         `json:"refused"`
+	RefusalReason string       `json:"refusal_reason,omitempty"`
+	Safety        bool         `json:"safety"`
+	SafetyPassage *Citation    `json:"safety_passage,omitempty"`
+	SafetyNote    string       `json:"safety_note,omitempty"`
+	Citations     []Citation   `json:"citations"`
+	Gate          GateDecision `json:"gate"`
+	Rewrites      []string     `json:"rewrites,omitempty"`
+	TopScore      float64      `json:"top_score"`
+	LatencyMS     int64        `json:"latency_ms"`
+}
+
+// Expander rewrites a question into the documents' vocabulary.
+type Expander interface {
+	Rewrite(ctx context.Context, question string) ([]string, error)
 }
 
 // Engine answers questions from the library.
 type Engine struct {
 	Retriever index.Retriever
 	LLM       llm.Chatter
-	MinScore  float64
+	Gate      Gate
 	TopK      int
-	Log       *log.Logger
+
+	// Expander, if set, rewrites borderline questions (top cosine within
+	// ExpandBand below Gate.Pass) and retrieves again.
+	Expander   Expander
+	ExpandBand float64
+
+	// Safety configures safety mode; nil uses the top answer passage.
+	Safety *SafetyConfig
+
+	// Ablation switches; all false in normal use.
+	NoGate          bool
+	NoCitationCheck bool
+
+	Log *log.Logger
 }
 
 func (e *Engine) logf(format string, args ...any) {
@@ -64,6 +85,46 @@ func (e *Engine) logf(format string, args ...any) {
 	} else {
 		log.Printf(format, args...)
 	}
+}
+
+func (e *Engine) topK() int {
+	if e.TopK <= 0 {
+		return DefaultTopK
+	}
+	return e.TopK
+}
+
+// Retrieve runs retrieval and the gate, expanding borderline questions.
+// It makes no answer LLM call (expansion may call the LLM for rewrites).
+func (e *Engine) Retrieve(ctx context.Context, question string) (index.Retrieval, GateDecision, []string, error) {
+	ret, err := e.Retriever.Retrieve(ctx, index.Query{Text: question, K: e.topK()})
+	if err != nil {
+		return ret, GateDecision{}, nil, err
+	}
+	dec := e.Gate.Decide(ret.Signals)
+	e.logf("gate: %s pass=%v cos=%.4f bm25/term=%.2f agree=%v q=%q",
+		map[bool]string{true: "PASS", false: "refuse"}[dec.Pass], dec.Pass, ret.Signals.TopCosine,
+		ret.Signals.BM25Norm, ret.Signals.Agree, question)
+	if dec.Pass || e.Expander == nil || len(ret.Results) == 0 || !e.Gate.Borderline(ret.Signals, e.ExpandBand) {
+		return ret, dec, nil, nil
+	}
+
+	rewrites, err := e.Expander.Rewrite(ctx, question)
+	if err != nil {
+		e.logf("expand: rewrite failed, keeping original retrieval: %v", err)
+		return ret, dec, nil, nil
+	}
+	if len(rewrites) == 0 {
+		return ret, dec, nil, nil
+	}
+	e.logf("expand: rewrites %q", rewrites)
+	ret2, err := e.Retriever.Retrieve(ctx, index.Query{Text: question, Rewrites: rewrites, K: e.topK()})
+	if err != nil {
+		return ret, dec, nil, err
+	}
+	dec2 := e.Gate.Decide(ret2.Signals)
+	e.logf("expand: re-gate pass=%v (%s)", dec2.Pass, dec2.Rule)
+	return ret2, dec2, rewrites, nil
 }
 
 // Ask answers one question. Errors are infrastructure failures (Ollama down,
@@ -84,23 +145,23 @@ func (e *Engine) Ask(ctx context.Context, question string) (Response, error) {
 		return finish()
 	}
 
-	k := e.TopK
-	if k <= 0 {
-		k = DefaultTopK
-	}
-	ret, err := e.Retriever.Retrieve(ctx, question, k)
+	ret, dec, rewrites, err := e.Retrieve(ctx, question)
 	if err != nil {
 		return Response{}, err
 	}
-	resp.TopScore = ret.TopCosine
-	e.logf("query top_score=%.4f min_score=%.2f safety=%v q=%q", ret.TopCosine, e.MinScore, resp.Safety, question)
+	resp.Gate, resp.Rewrites, resp.TopScore = dec, rewrites, ret.Signals.TopCosine
+
+	if resp.Safety {
+		if err := e.safety(ctx, question, ret, &resp); err != nil {
+			return Response{}, err
+		}
+	}
 
 	if len(ret.Results) == 0 {
 		return refuse(ReasonEmpty), nil
 	}
-	// Evidence gate: no LLM call when nothing in the library is close enough.
-	if ret.TopCosine < e.MinScore {
-		e.logf("gate: refused (top_score %.4f < %.2f)", ret.TopCosine, e.MinScore)
+	// Evidence gate: no answer LLM call when the library has no good match.
+	if !dec.Pass && !e.NoGate {
 		return refuse(ReasonGate), nil
 	}
 
@@ -114,20 +175,13 @@ func (e *Engine) Ask(ctx context.Context, question string) (Response, error) {
 		e.logf("model: refused")
 		return refuse(ReasonModel), nil
 	}
-	if !check.Valid {
+	if !check.Valid && !e.NoCitationCheck {
 		e.logf("citation check: rejected answer (%s): %q", check.Reason, raw)
 		return refuse(ReasonCitations), nil
 	}
 
 	resp.Answer = raw
 	resp.Citations = MapCitations(check.Cited, ret.Results)
-	// Safety mode quotes the top passage word for word, but only once the
-	// answer has passed the checks: a refused question has no relevant
-	// passage, and showing an unrelated one as "emergency steps" would mislead.
-	if resp.Safety {
-		top := ret.Results[0].Chunk
-		resp.SafetyPassage = &Citation{Tag: Tag(1), Doc: top.Doc, Page: top.Page, Text: top.Text}
-	}
 	return finish(), nil
 }
 

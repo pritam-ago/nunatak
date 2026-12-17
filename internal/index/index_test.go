@@ -83,9 +83,23 @@ func TestRRFTieBreak(t *testing.T) {
 	}
 }
 
+func testIndex(t *testing.T) *Index {
+	t.Helper()
+	chunks := []Chunk{
+		{ChunkID: "a#p1#c1", Doc: "a", Page: 1, Text: "frostbite treatment warm the hands slowly"},
+		{ChunkID: "a#p2#c1", Doc: "a", Page: 2, Text: "treaty signed in washington"},
+		{ChunkID: "b#p1#c1", Doc: "b", Page: 1, Text: "penguins on ice"},
+	}
+	idx, err := New("test-model", chunks, [][]float32{{1, 0}, {0, 1}, {0.6, 0.8}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return idx
+}
+
 func TestBruteForce(t *testing.T) {
-	bf := &BruteForce{Vectors: [][]float32{{1, 0}, {0, 1}, {0.6, 0.8}}}
-	hits := bf.Search([]float32{0, 1}, 2)
+	idx := testIndex(t)
+	hits := NewBruteForce(idx).Search([]float32{0, 1}, 2)
 	if hits[0].Index != 1 || hits[1].Index != 2 || math.Abs(hits[1].Score-0.8) > 1e-6 {
 		t.Fatalf("hits: %+v", hits)
 	}
@@ -96,16 +110,7 @@ type fakeEmbedder struct{ v []float32 }
 func (f fakeEmbedder) EmbedQuery(context.Context, string) ([]float32, error) { return f.v, nil }
 
 func TestHybridAndStoreRoundTrip(t *testing.T) {
-	chunks := []Chunk{
-		{ChunkID: "a#p1#c1", Doc: "a", Page: 1, Text: "frostbite treatment warm the hands slowly"},
-		{ChunkID: "a#p2#c1", Doc: "a", Page: 2, Text: "treaty signed in washington"},
-		{ChunkID: "b#p1#c1", Doc: "b", Page: 1, Text: "penguins on ice"},
-	}
-	vecs := [][]float32{{1, 0}, {0, 1}, {0.6, 0.8}}
-	idx, err := New("test-model", chunks, vecs)
-	if err != nil {
-		t.Fatal(err)
-	}
+	idx := testIndex(t)
 	path := filepath.Join(t.TempDir(), "data", "index.json")
 	if err := idx.Save(path); err != nil {
 		t.Fatal(err)
@@ -119,7 +124,7 @@ func TestHybridAndStoreRoundTrip(t *testing.T) {
 	}
 
 	h := NewHybrid(loaded, fakeEmbedder{v: []float32{1, 0}})
-	r, err := h.Retrieve(context.Background(), "frostbite treatment", 2)
+	r, err := h.Retrieve(context.Background(), Query{Text: "frostbite treatment", K: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,5 +133,105 @@ func TestHybridAndStoreRoundTrip(t *testing.T) {
 	}
 	if r.Results[0].VecRank != 1 || r.Results[0].BM25Rank != 1 {
 		t.Fatalf("ranks: %+v", r.Results[0])
+	}
+	if !r.Signals.Agree || r.Signals.BM25Norm <= 0 {
+		t.Fatalf("signals: %+v", r.Signals)
+	}
+}
+
+func TestHybridSignalsDisagree(t *testing.T) {
+	idx := testIndex(t)
+	// The vector points at "treaty" (chunk 1) but the words match chunk 0.
+	h := NewHybrid(idx, fakeEmbedder{v: []float32{0, 1}})
+	r, _ := h.Retrieve(context.Background(), Query{Text: "frostbite", K: 3})
+	if r.Signals.Agree {
+		t.Fatalf("expected disagreement: %+v", r.Signals)
+	}
+}
+
+func TestHybridFilterAndVectorsOnly(t *testing.T) {
+	idx := testIndex(t)
+	h := NewHybrid(idx, fakeEmbedder{v: []float32{1, 0}})
+	r, _ := h.Retrieve(context.Background(), Query{Text: "frostbite", K: 3, Filter: func(c Chunk) bool { return c.Doc == "b" }})
+	if len(r.Results) != 1 || r.Results[0].Chunk.Doc != "b" {
+		t.Fatalf("filter: %+v", r.Results)
+	}
+	h.UseBM25 = false
+	r, _ = h.Retrieve(context.Background(), Query{Text: "frostbite", K: 3})
+	if r.Results[0].BM25Rank != 0 || r.Signals.BM25Norm != 0 {
+		t.Fatalf("vectors only used BM25: %+v", r)
+	}
+}
+
+func TestHybridRewritesAreFused(t *testing.T) {
+	idx := testIndex(t)
+	h := NewHybrid(idx, fakeEmbedder{v: []float32{0.6, 0.8}})
+	r, _ := h.Retrieve(context.Background(), Query{Text: "zzz", Rewrites: []string{"washington treaty"}, K: 3})
+	if r.Signals.BM25Norm <= 0 {
+		t.Fatalf("rewrite did not reach BM25: %+v", r.Signals)
+	}
+}
+
+func TestBM25IncrementalMatchesRebuild(t *testing.T) {
+	texts := []string{"ice ice shelf", "penguin colony", "ice sheet melt", "treaty article"}
+	inc := NewBM25(texts)
+	inc.Remove(1)
+	inc.Add("new penguin data on ice")
+	fresh := NewBM25([]string{"ice ice shelf", "", "ice sheet melt", "treaty article", "new penguin data on ice"})
+	fresh.Remove(1)
+	if !reflect.DeepEqual(inc.Stats, fresh.Stats) {
+		t.Fatalf("stats differ:\n inc %+v\nfresh %+v", inc.Stats, fresh.Stats)
+	}
+	q := Tokenize("penguin ice")
+	for i := range texts {
+		if !approx(inc.Score(i, q), fresh.Score(i, q)) {
+			t.Fatalf("score %d differs", i)
+		}
+	}
+	if inc.Score(1, q) != 0 {
+		t.Fatal("removed doc still scores")
+	}
+}
+
+func TestReplaceDoc(t *testing.T) {
+	idx := testIndex(t)
+	err := idx.ReplaceDoc("a", []Chunk{{ChunkID: "a#p9#c1", Doc: "a", Page: 9, Text: "crevasse rescue pulley"}}, [][]float32{{0.8, 0.6}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if idx.Len() != 2 || idx.Tombstones() != 2 || idx.BM25.N != 2 {
+		t.Fatalf("len %d tombstones %d N %d", idx.Len(), idx.Tombstones(), idx.BM25.N)
+	}
+	h := NewHybrid(idx, fakeEmbedder{v: []float32{1, 0}})
+	r, _ := h.Retrieve(context.Background(), Query{Text: "crevasse frostbite", K: 5})
+	for _, res := range r.Results {
+		if res.Chunk.Deleted || res.Chunk.Page == 1 && res.Chunk.Doc == "a" {
+			t.Fatalf("deleted chunk returned: %+v", res.Chunk)
+		}
+	}
+	if r.Results[0].Chunk.ChunkID != "a#p9#c1" {
+		t.Fatalf("new chunk not first: %+v", r.Results)
+	}
+	idx.Compact()
+	if len(idx.Chunks) != 2 || idx.Tombstones() != 0 {
+		t.Fatalf("compact: %d chunks", len(idx.Chunks))
+	}
+}
+
+func TestSynonyms(t *testing.T) {
+	s := NewSynonyms(map[string][]string{"mining": {"mineral resource activities"}, "frozen fingers": {"frostbite"}})
+	got := s.Expand(Tokenize("Is mining allowed with frozen fingers?"))
+	want := []string{"mining", "allowed", "frozen", "fingers", "frostbite", "mineral", "resource", "activities"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v", got)
+	}
+	var none *Synonyms
+	if got := none.Expand([]string{"x"}); !reflect.DeepEqual(got, []string{"x"}) {
+		t.Fatalf("nil synonyms changed tokens: %v", got)
+	}
+	b := NewBM25([]string{"any activity relating to mineral resources shall be prohibited", "military bases"})
+	hits, _ := b.SearchFiltered("is mining allowed", 5, NewSynonyms(map[string][]string{"mining": {"mineral resources activity"}}), nil)
+	if len(hits) == 0 || hits[0].Index != 0 {
+		t.Fatalf("synonym search: %+v", hits)
 	}
 }

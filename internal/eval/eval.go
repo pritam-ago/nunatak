@@ -23,6 +23,8 @@ type Question struct {
 	Expect string `json:"expect"` // "answer" or "refuse"
 	Doc    string `json:"doc,omitempty"`
 	Page   int    `json:"page,omitempty"`
+	// Also lists further pages the answer must cite (cross-document questions).
+	Also []Ref `json:"also,omitempty"`
 }
 
 // Asker answers a question; *answer.Engine implements it.
@@ -87,11 +89,58 @@ func Score(q Question, r answer.Response) (bool, string) {
 	var cited []string
 	for _, c := range r.Citations {
 		cited = append(cited, fmt.Sprintf("%s p.%d", c.Doc, c.Page))
-		if strings.EqualFold(c.Doc, q.Doc) && abs(c.Page-q.Page) <= PageTolerance {
-			return true, "cited " + fmt.Sprintf("%s p.%d", c.Doc, c.Page)
+	}
+	for _, ref := range q.Refs() {
+		if !citesRef(r.Citations, ref) {
+			return false, fmt.Sprintf("missing %s p.%d; cited %s", ref.Doc, ref.Page, strings.Join(cited, ", "))
 		}
 	}
-	return false, "cited " + strings.Join(cited, ", ")
+	return true, "cited " + strings.Join(cited, ", ")
+}
+
+// Ref is an expected document and page.
+type Ref struct {
+	Doc  string `json:"doc"`
+	Page int    `json:"page"`
+}
+
+// Refs lists every reference an answer must cite: Doc/Page plus Also.
+func (q Question) Refs() []Ref {
+	if q.Doc == "" {
+		return q.Also
+	}
+	return append([]Ref{{Doc: q.Doc, Page: q.Page}}, q.Also...)
+}
+
+func citesRef(cs []answer.Citation, ref Ref) bool {
+	for _, c := range cs {
+		if matches(c.Doc, c.Page, ref) {
+			return true
+		}
+	}
+	return false
+}
+
+func matches(doc string, page int, ref Ref) bool {
+	return strings.EqualFold(doc, ref.Doc) && abs(page-ref.Page) <= PageTolerance
+}
+
+// CitationAccuracy is the share of an answer's citations that point at an
+// expected page (±1). Refusals and refusal questions have no score.
+func CitationAccuracy(q Question, r answer.Response) (correct, total int) {
+	if q.Expect != "answer" || r.Refused {
+		return 0, 0
+	}
+	for _, c := range r.Citations {
+		total++
+		for _, ref := range q.Refs() {
+			if matches(c.Doc, c.Page, ref) {
+				correct++
+				break
+			}
+		}
+	}
+	return correct, total
 }
 
 // Run asks every question in order.

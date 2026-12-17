@@ -6,7 +6,22 @@
   {"q": "Is military activity allowed in Antarctica?", "expect": "answer", "doc": "antarctic-treaty", "page": 1},
   {"q": "Are nuclear explosions permitted in Antarctica?", "expect": "answer", "doc": "antarctic-treaty", "page": 2},
   {"q": "Who can designate observers to carry out inspections under the Antarctic Treaty?", "expect": "answer", "doc": "antarctic-treaty", "page": 3},
+  {"q": "How does the Environmental Protocol designate Antarctica?", "expect": "answer", "doc": "environmental-protocol", "page": 2},
+  {"q": "Are mineral resource activities allowed in Antarctica?", "expect": "answer", "doc": "environmental-protocol", "page": 5},
+  {"q": "Which committee does the Environmental Protocol establish?", "expect": "answer", "doc": "environmental-protocol", "page": 7},
+  {"q": "What contingency plans must parties prepare for incidents that could harm the Antarctic environment?", "expect": "answer", "doc": "environmental-protocol", "page": 10},
+  {"q": "When does an activity in Antarctica need a full environmental impact assessment?", "expect": "answer", "doc": "environmental-protocol", "page": 6},
+  {"q": "Is mining allowed in Antarctica?", "expect": "answer", "doc": "environmental-protocol", "page": 5},
+  {"q": "Can the army set up camp in Antarctica?", "expect": "answer", "doc": "antarctic-treaty", "page": 1},
+  {"q": "Can anyone go fishing around Svalbard?", "expect": "answer", "doc": "svalbard-treaty", "page": 4},
+  {"q": "Can we set off a nuke down in Antarctica?", "expect": "answer", "doc": "antarctic-treaty", "page": 2},
+  {"q": "Do both the Svalbard Treaty and the Antarctic Treaty restrict military use of the territory?", "expect": "answer", "doc": "svalbard-treaty", "page": 11, "also": [{"doc": "antarctic-treaty", "page": 1}]},
   {"q": "What is the boiling point of diesel at -40°C?", "expect": "refuse"},
   {"q": "How many calories per day does a person need when hauling a sledge?", "expect": "refuse"},
-  {"q": "Who won the 1998 football World Cup?", "expect": "refuse"}
+  {"q": "Who won the 1998 football World Cup?", "expect": "refuse"},
+  {"q": "What is the population of Longyearbyen today?", "expect": "refuse"},
+  {"q": "How many research stations does India operate in Antarctica?", "expect": "refuse"},
+  {"q": "How fast can an emperor penguin swim?", "expect": "refuse"},
+  {"q": "How do I fix a snowmobile carburettor that ices up?", "expect": "refuse"},
+  {"q": "Who is the current Secretary-General of the United Nations?", "expect": "refuse"}
 ]

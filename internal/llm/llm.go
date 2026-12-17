@@ -23,6 +23,8 @@ type Chatter interface {
 type Client struct {
 	BaseURL string
 	Model   string
+	// KeepAlive is how long Ollama keeps the model loaded ("30m"); empty uses the server default.
+	KeepAlive string
 }
 
 // New returns a chat client.
@@ -44,6 +46,9 @@ func (c *Client) Chat(ctx context.Context, system, user string) (string, error) 
 		"think":    false,
 		"messages": []message{{Role: "system", Content: system}, {Role: "user", Content: user}},
 		"options":  map[string]any{"temperature": 0},
+	}
+	if c.KeepAlive != "" {
+		req["keep_alive"] = c.KeepAlive
 	}
 	var resp struct {
 		Message message `json:"message"`

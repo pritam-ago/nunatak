@@ -22,6 +22,8 @@ type Client struct {
 	// and "search_query: " prefixes; other models leave them empty.
 	DocPrefix   string
 	QueryPrefix string
+	// KeepAlive is how long Ollama keeps the model loaded ("30m"); empty uses the server default.
+	KeepAlive string
 }
 
 // New returns a client, setting task prefixes for models known to use them.
@@ -54,6 +56,9 @@ func (c *Client) EmbedQuery(ctx context.Context, q string) ([]float32, error) {
 
 func (c *Client) embed(ctx context.Context, input []string) ([][]float32, error) {
 	req := map[string]any{"model": c.Model, "input": input}
+	if c.KeepAlive != "" {
+		req["keep_alive"] = c.KeepAlive
+	}
 	var resp struct {
 		Embeddings [][]float32 `json:"embeddings"`
 	}

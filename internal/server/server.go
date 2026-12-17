@@ -29,9 +29,9 @@ type Config struct {
 	OllamaURL  string
 	ChatModel  string
 	EmbedModel string
-	Chunks     int
-	Documents  []string
-	MinScore   float64
+	// Stats reports the live chunk count and document names.
+	Stats func() (chunks int, docs []string)
+	Gate  answer.Gate
 }
 
 // Server holds the handlers' dependencies.
@@ -103,26 +103,29 @@ type healthResponse struct {
 	ModelsReady map[string]bool `json:"models_ready"`
 	Chunks      int             `json:"chunks"`
 	Documents   []string        `json:"documents"`
-	MinScore    float64         `json:"min_score"`
+	Gate        answer.Gate     `json:"gate"`
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	st := s.Status(r)
 	ready := map[string]bool{"chat": st.Has(s.Cfg.ChatModel), "embed": st.Has(s.Cfg.EmbedModel)}
-	docs := s.Cfg.Documents
+	chunks, docs := 0, []string(nil)
+	if s.Cfg.Stats != nil {
+		chunks, docs = s.Cfg.Stats()
+	}
 	if docs == nil {
 		docs = []string{}
 	}
 	writeJSON(w, http.StatusOK, healthResponse{
-		OK:          st.Reachable && ready["chat"] && ready["embed"] && s.Cfg.Chunks > 0,
+		OK:          st.Reachable && ready["chat"] && ready["embed"] && chunks > 0,
 		Offline:     true,
 		ChatModel:   s.Cfg.ChatModel,
 		EmbedModel:  s.Cfg.EmbedModel,
 		Ollama:      st,
 		ModelsReady: ready,
-		Chunks:      s.Cfg.Chunks,
+		Chunks:      chunks,
 		Documents:   docs,
-		MinScore:    s.Cfg.MinScore,
+		Gate:        s.Cfg.Gate,
 	})
 }
 

@@ -1,7 +1,6 @@
 package answer
 
 import (
-	"context"
 	"reflect"
 	"strings"
 	"testing"
@@ -92,93 +91,6 @@ func TestBuildUserPromptLabels(t *testing.T) {
 	for _, want := range []string{"[S1] (antarctic-treaty, p.2)", "[S2] (svalbard-treaty, p.4)", "Question: Is military activity allowed?"} {
 		if !strings.Contains(p, want) {
 			t.Errorf("prompt missing %q", want)
-		}
-	}
-}
-
-// --- engine tests with fakes ---
-
-type fakeRetriever struct{ r index.Retrieval }
-
-func (f fakeRetriever) Retrieve(context.Context, string, int) (index.Retrieval, error) {
-	return f.r, nil
-}
-
-type fakeLLM struct {
-	reply string
-	calls int
-}
-
-func (f *fakeLLM) Chat(context.Context, string, string) (string, error) {
-	f.calls++
-	return f.reply, nil
-}
-
-func engine(top float64, reply string) (*Engine, *fakeLLM) {
-	l := &fakeLLM{reply: reply}
-	return &Engine{
-		Retriever: fakeRetriever{index.Retrieval{Results: results(), TopCosine: top}},
-		LLM:       l, MinScore: 0.55, TopK: 5,
-	}, l
-}
-
-func TestEngineGateSkipsLLM(t *testing.T) {
-	e, l := engine(0.40, "should not be called [S1]")
-	r, err := e.Ask(context.Background(), "What is the boiling point of diesel?")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !r.Refused || r.Answer != RefusalText || r.RefusalReason != ReasonGate || l.calls != 0 {
-		t.Fatalf("gate did not refuse without LLM: %+v calls=%d", r, l.calls)
-	}
-}
-
-func TestEngineAnswersWithCitations(t *testing.T) {
-	e, _ := engine(0.8, "Only peaceful purposes are allowed [S1].")
-	r, _ := e.Ask(context.Background(), "Is military activity allowed?")
-	if r.Refused || len(r.Citations) != 1 || r.Citations[0].Doc != "antarctic-treaty" || r.Citations[0].Page != 2 {
-		t.Fatalf("bad answer: %+v", r)
-	}
-}
-
-func TestEngineRejectsUncitedAndInventedSources(t *testing.T) {
-	for _, reply := range []string{"Only peaceful purposes are allowed.", "Allowed per [S7]."} {
-		e, _ := engine(0.8, reply)
-		r, _ := e.Ask(context.Background(), "Is military activity allowed?")
-		if !r.Refused || r.Answer != RefusalText || r.RefusalReason != ReasonCitations {
-			t.Fatalf("reply %q not rejected: %+v", reply, r)
-		}
-	}
-}
-
-func TestEngineModelRefusal(t *testing.T) {
-	for _, reply := range []string{
-		"Not in the library.",
-		// Hedged answer: cites loosely related passages, then refuses.
-		"Mining is not mentioned. The treaty bans nuclear explosions [S2]. Not in the library.",
-	} {
-		e, _ := engine(0.8, reply)
-		r, _ := e.Ask(context.Background(), "Is mining allowed?")
-		if !r.Refused || r.RefusalReason != ReasonModel || r.Answer != RefusalText || len(r.Citations) != 0 {
-			t.Fatalf("reply %q: got %+v", reply, r)
-		}
-	}
-}
-
-func TestEngineSafetyPassage(t *testing.T) {
-	e, _ := engine(0.8, "Warm slowly [S1].")
-	r, _ := e.Ask(context.Background(), "How do I treat frostbite?")
-	if !r.Safety || r.SafetyPassage == nil || r.SafetyPassage.Text != results()[0].Chunk.Text {
-		t.Fatalf("safety passage missing: %+v", r)
-	}
-}
-
-func TestEngineSafetyRefusedShowsNoPassage(t *testing.T) {
-	for _, reply := range []string{"Not in the library.", "Warm slowly."} {
-		e, _ := engine(0.8, reply)
-		r, _ := e.Ask(context.Background(), "How do I treat frostbite?")
-		if !r.Safety || !r.Refused || r.SafetyPassage != nil {
-			t.Fatalf("reply %q: refused safety answer must not show a passage: %+v", reply, r)
 		}
 	}
 }

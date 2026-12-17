@@ -19,7 +19,7 @@ func (fakeAsker) Ask(_ context.Context, q string) (answer.Response, error) {
 }
 
 func testServer() http.Handler {
-	s := New(fakeAsker{}, Config{ChatModel: "qwen3:8b", EmbedModel: "nomic-embed-text", Chunks: 3})
+	s := New(fakeAsker{}, Config{ChatModel: "qwen3:8b", EmbedModel: "nomic-embed-text", Stats: func() (int, []string) { return 3, []string{"a"} }})
 	s.Status = func(*http.Request) ollama.Status {
 		return ollama.Status{Reachable: true, Models: []string{"qwen3:8b", "nomic-embed-text:latest"}}
 	}
