@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"log"
@@ -75,7 +76,7 @@ func runEval(ctx context.Context, args []string) error {
 		fmt.Println()
 		fmt.Print(rep.Table())
 		fmt.Println(cl)
-		return writeReport(*out, rep.Markdown(meta))
+		return writeReports(*out, rep.Markdown(meta), rep.JSON(meta, cl.json(), nil))
 	}
 
 	setups := ablationSetups(eng, c)
@@ -92,7 +93,7 @@ func runEval(ctx context.Context, args []string) error {
 	md := full.Markdown(meta)
 	md = strings.Replace(md, "# Nunatak eval results\n\n", "# Nunatak eval results\n\n## Ablation\n\n"+table+
 		"\nEach row adds one component to the row above. \"Citation accuracy\" is the share of citations, in answers to answerable questions, that point at an expected page (±1). Latency excludes the cold model load.\n\n## Full system, per question\n\n", 1)
-	return writeReport(*out, md)
+	return writeReports(*out, md, full.JSON(meta, cl.json(), rows))
 }
 
 func runOne(ctx context.Context, name string, a eval.Asker, qs []eval.Question) eval.Report {
@@ -151,4 +152,26 @@ func withModelHint(err error, model string) error {
 		return nil
 	}
 	return ollama.WithLoadHint(err, model)
+}
+
+func (cl coldLoad) json() map[string]any {
+	return map[string]any{"embed_ms": cl.EmbedMS, "chat_ms": cl.ChatMS}
+}
+
+// writeReports writes results.md and, next to it, results.json for the
+// Insights view.
+func writeReports(mdPath, md string, js eval.ResultsJSON) error {
+	if err := writeReport(mdPath, md); err != nil || mdPath == "" {
+		return err
+	}
+	b, err := json.MarshalIndent(js, "", "  ")
+	if err != nil {
+		return err
+	}
+	jsPath := strings.TrimSuffix(mdPath, filepath.Ext(mdPath)) + ".json"
+	if err := os.WriteFile(jsPath, b, 0o644); err != nil {
+		return err
+	}
+	fmt.Println("Wrote", jsPath)
+	return nil
 }

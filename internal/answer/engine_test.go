@@ -241,3 +241,49 @@ func TestSafetyQuotesClosestPassage(t *testing.T) {
 		t.Fatalf("safety box should quote the closest passage: %+v", r.SafetyPassage)
 	}
 }
+
+func stageNames(r Response) string {
+	var parts []string
+	for _, s := range r.Stages {
+		parts = append(parts, s.Name+":"+s.Status)
+	}
+	return strings.Join(parts, " ")
+}
+
+func TestStagesAnswered(t *testing.T) {
+	e, _ := engine(0.8, "Only peaceful purposes [S1].")
+	r, _ := e.Ask(context.Background(), "Is military activity allowed?")
+	if got := stageNames(r); got != "search:ok gate:pass llm:ok citation_check:pass" {
+		t.Fatalf("stages: %s", got)
+	}
+	if r.GateThreshold != testGate.Pass || r.GateFloor != testGate.Floor || r.Nearest != nil {
+		t.Fatalf("thresholds/nearest: %+v", r)
+	}
+}
+
+func TestStagesRefusedAtGateWithNearest(t *testing.T) {
+	e, _ := engine(0.40, "unused")
+	r, _ := e.Ask(context.Background(), "diesel?")
+	if got := stageNames(r); got != "search:ok gate:fail llm:skipped citation_check:skipped" {
+		t.Fatalf("stages: %s", got)
+	}
+	if r.Stages[1].Detail != "0.40 < 0.60" {
+		t.Fatalf("gate detail: %q", r.Stages[1].Detail)
+	}
+	if len(r.Nearest) != 2 || r.Nearest[0].Doc != "antarctic-treaty" {
+		t.Fatalf("nearest: %+v", r.Nearest)
+	}
+}
+
+func TestStagesExpansionAndSafety(t *testing.T) {
+	fr := &fakeRetriever{r: ret(0.65), expanded: retAgree(0.75), safety: index.Retrieval{
+		Results: []index.Result{{Chunk: index.Chunk{Doc: "cold", Page: 5, Text: "rewarm"}, Cosine: 0.8}},
+		Signals: index.Signals{TopCosine: 0.8},
+	}}
+	e := &Engine{Retriever: fr, LLM: &fakeLLM{reply: "Yes [S1]."}, Gate: testGate, Expander: &fakeExpander{}, ExpandBand: 0.1,
+		Safety: &SafetyConfig{Docs: map[string]bool{"cold": true}}}
+	r, _ := e.Ask(context.Background(), "frostbite mining?")
+	if got := stageNames(r); got != "search:ok expand:ok gate:pass safety:pass llm:ok citation_check:pass" {
+		t.Fatalf("stages: %s", got)
+	}
+}

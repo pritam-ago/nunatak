@@ -78,8 +78,8 @@ func results() []index.Result {
 func TestMapCitations(t *testing.T) {
 	got := MapCitations([]int{2, 1, 9}, results())
 	want := []Citation{
-		{Tag: "S2", Doc: "svalbard-treaty", Page: 4, Text: "Ships and nationals enjoy equal fishing rights."},
-		{Tag: "S1", Doc: "antarctic-treaty", Page: 2, Text: "Antarctica shall be used for peaceful purposes only."},
+		{Tag: "S2", Doc: "svalbard-treaty", DocTitle: "svalbard-treaty", Page: 4, Text: "Ships and nationals enjoy equal fishing rights."},
+		{Tag: "S1", Doc: "antarctic-treaty", DocTitle: "antarctic-treaty", Page: 2, Text: "Antarctica shall be used for peaceful purposes only."},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v", got)

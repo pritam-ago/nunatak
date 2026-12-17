@@ -8,11 +8,14 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/pritam-ago/nunatak/internal/libview"
 	"github.com/pritam-ago/nunatak/internal/server"
+	"github.com/pritam-ago/nunatak/internal/stats"
 )
 
 func runServe(ctx context.Context, args []string) error {
@@ -21,6 +24,7 @@ func runServe(ctx context.Context, args []string) error {
 	port := fs.Int("port", 8080, "HTTP port")
 	host := fs.String("host", "127.0.0.1", "interface to listen on (0.0.0.0 to share on the local network)")
 	station := fs.String("station", env("NUNATAK_STATION", ""), "base station URL for library sync, e.g. http://192.168.1.10:9000")
+	evalPath := fs.String("eval-results", filepath.Join("eval", "results.json"), "eval results JSON shown in the Insights view")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
@@ -36,6 +40,12 @@ func runServe(ctx context.Context, args []string) error {
 		Gate:       c.Gate,
 	})
 	srv.Sync = &syncer{cfg: c, idx: idx, station: strings.TrimRight(*station, "/"), safety: eng.Safety}
+	srv.Library = &libview.View{Index: idx, LibDir: c.Library, IndexPath: c.IndexPath, Retriever: eng.Retriever, Gate: c.Gate}
+	srv.EvalPath = *evalPath
+	// Anonymous usage aggregates (no question text), flushed every 30 s and on exit.
+	srv.Stats = stats.Open(filepath.Join(filepath.Dir(c.IndexPath), "stats.json"))
+	go srv.Stats.Run(ctx, 30*time.Second)
+	defer srv.Stats.Flush()
 	srv.WatchOllama(ctx, 5*time.Second)
 	addr := net.JoinHostPort(*host, strconv.Itoa(*port))
 	ln, err := net.Listen("tcp", addr)

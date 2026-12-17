@@ -14,6 +14,7 @@ import (
 
 	"github.com/pritam-ago/nunatak/internal/answer"
 	"github.com/pritam-ago/nunatak/internal/ollama"
+	"github.com/pritam-ago/nunatak/internal/stats"
 	"github.com/pritam-ago/nunatak/web"
 )
 
@@ -43,6 +44,13 @@ type Server struct {
 	Status func(r *http.Request) ollama.Status
 	// Sync, if set, backs the sync panel and the "Sync now" button.
 	Sync SyncService
+
+	// Library, if set, backs the Library view, search and library stats.
+	Library LibraryService
+	// Stats, if set, records anonymous usage aggregates (no question text).
+	Stats *stats.Recorder
+	// EvalPath is the JSON written by `nunatak eval` (eval/results.json).
+	EvalPath string
 
 	health atomic.Pointer[ollama.Status] // last background check, if WatchOllama runs
 }
@@ -100,6 +108,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/health", s.handleHealth)
 	mux.HandleFunc("GET /api/sync/status", s.handleSyncStatus)
 	mux.HandleFunc("POST /api/sync", s.handleSync)
+	s.libraryRoutes(mux)
 	mux.Handle("GET /", http.FileServerFS(web.FS))
 	return logRequests(mux)
 }
@@ -135,6 +144,8 @@ func (s *Server) handleAsk(w http.ResponseWriter, r *http.Request) {
 		writeError(w, status, err.Error())
 		return
 	}
+	s.enrich(&resp)
+	s.record(resp)
 	writeJSON(w, http.StatusOK, resp)
 }
 

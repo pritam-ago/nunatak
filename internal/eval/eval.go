@@ -324,3 +324,69 @@ func AblationMarkdown(rows []AblationRow) string {
 	}
 	return b.String()
 }
+
+// SummaryJSON is a report's headline numbers.
+type SummaryJSON struct {
+	Answerable        int     `json:"answerable"`
+	AnswerableCorrect int     `json:"answerable_correct"`
+	Refuse            int     `json:"refuse"`
+	RefuseCorrect     int     `json:"refuse_correct"`
+	CitationCorrect   int     `json:"citation_correct"`
+	CitationTotal     int     `json:"citation_total"`
+	CitationAccuracy  float64 `json:"citation_accuracy"`
+	AvgLatencyMS      float64 `json:"avg_latency_ms"`
+}
+
+// QuestionJSON is one question's outcome.
+type QuestionJSON struct {
+	Q       string   `json:"q"`
+	Expect  string   `json:"expect"`
+	Want    string   `json:"want"`
+	Correct bool     `json:"correct"`
+	Refused bool     `json:"refused"`
+	Reason  string   `json:"reason,omitempty"`
+	Score   float64  `json:"score"`
+	MS      int64    `json:"ms"`
+	Cited   []string `json:"cited"`
+	Detail  string   `json:"detail"`
+}
+
+// AblationJSON is one ablation row.
+type AblationJSON struct {
+	Name string `json:"name"`
+	SummaryJSON
+}
+
+// ResultsJSON is eval/results.json, read by the Insights view.
+type ResultsJSON struct {
+	When      time.Time      `json:"when"`
+	Meta      string         `json:"meta"`
+	ColdLoad  map[string]any `json:"cold_load,omitempty"`
+	Summary   SummaryJSON    `json:"summary"`
+	Ablation  []AblationJSON `json:"ablation,omitempty"`
+	Questions []QuestionJSON `json:"questions"`
+}
+
+// SummaryJSON returns the headline numbers.
+func (r Report) SummaryJSON() SummaryJSON {
+	return SummaryJSON{Answerable: r.Answerable, AnswerableCorrect: r.AnswerableCorrect, Refuse: r.Refuse,
+		RefuseCorrect: r.RefuseCorrect, CitationCorrect: r.CitCorrect, CitationTotal: r.CitTotal,
+		CitationAccuracy: r.CitationAccuracy(), AvgLatencyMS: r.AvgLatencyMS}
+}
+
+// JSON builds the results file for the full-system report r.
+func (r Report) JSON(meta string, cold map[string]any, ablation []AblationRow) ResultsJSON {
+	out := ResultsJSON{When: r.When, Meta: meta, ColdLoad: cold, Summary: r.SummaryJSON(), Questions: []QuestionJSON{}}
+	for _, a := range ablation {
+		out.Ablation = append(out.Ablation, AblationJSON{Name: a.Name, SummaryJSON: a.Report.SummaryJSON()})
+	}
+	for _, o := range r.Outcomes {
+		q := QuestionJSON{Q: o.Q, Expect: o.Expect, Want: want(o.Question), Correct: o.Correct, Refused: o.Resp.Refused,
+			Reason: o.Resp.RefusalReason, Score: o.Resp.TopScore, MS: o.Resp.LatencyMS, Cited: []string{}, Detail: o.Detail}
+		for _, c := range o.Resp.Citations {
+			q.Cited = append(q.Cited, fmt.Sprintf("%s p.%d", c.Doc, c.Page))
+		}
+		out.Questions = append(out.Questions, q)
+	}
+	return out
+}
