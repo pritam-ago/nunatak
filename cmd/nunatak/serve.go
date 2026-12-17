@@ -36,6 +36,7 @@ func runServe(ctx context.Context, args []string) error {
 		Gate:       c.Gate,
 	})
 	srv.Sync = &syncer{cfg: c, idx: idx, station: strings.TrimRight(*station, "/"), safety: eng.Safety}
+	srv.WatchOllama(ctx, 5*time.Second)
 	addr := net.JoinHostPort(*host, strconv.Itoa(*port))
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {

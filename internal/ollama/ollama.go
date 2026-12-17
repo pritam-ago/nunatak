@@ -143,6 +143,9 @@ func Check(ctx context.Context, baseURL string) Status {
 // RequireModels returns an error naming the exact `ollama pull` commands
 // needed if Ollama is down or any model is missing.
 func RequireModels(ctx context.Context, baseURL string, models ...string) error {
+	if len(models) == 0 {
+		return nil
+	}
 	st := Check(ctx, baseURL)
 	if !st.Reachable {
 		return errors.New(st.Error)
@@ -184,12 +187,10 @@ func WithLoadHint(err error, model string) error {
 	msg := strings.ToLower(err.Error())
 	for _, s := range loadFailure {
 		if strings.Contains(msg, s) {
-			smaller := "a smaller model"
 			if strings.HasPrefix(model, "qwen3:") && model != "qwen3:4b" && model != "qwen3:1.7b" {
-				smaller = "qwen3:4b"
+				return fmt.Errorf("%w\nIf %s cannot load on this machine (not enough free memory), try qwen3:4b:  ollama pull qwen3:4b  and run with  --chat-model qwen3:4b", err, model)
 			}
-			return fmt.Errorf("%w\nIf %s cannot load on this machine (not enough free memory), try %s:  ollama pull %s  and run with  --chat-model %s",
-				err, model, smaller, strings.TrimPrefix(smaller, "a "), smaller)
+			return fmt.Errorf("%w\nIf %s cannot load on this machine (not enough free memory), try a smaller model with --chat-model", err, model)
 		}
 	}
 	return err

@@ -19,6 +19,7 @@ import (
 	"github.com/pritam-ago/nunatak/internal/index"
 	"github.com/pritam-ago/nunatak/internal/llm"
 	"github.com/pritam-ago/nunatak/internal/ollama"
+	"github.com/pritam-ago/nunatak/internal/sysmem"
 )
 
 const usage = `Nunatak: offline answers from a polar field library.
@@ -192,6 +193,9 @@ func (c *config) loadIndex() (*index.Index, error) {
 // engine loads the index and wires the answer engine. It returns an error
 // if any of the required models is missing; other missing models only warn.
 func (c *config) engine(ctx context.Context, required ...string) (*answer.Engine, *index.Index, error) {
+	if w := sysmem.Warning(); w != "" {
+		log.Printf("warning: %s", w)
+	}
 	idx, err := c.loadIndex()
 	if err != nil {
 		return nil, nil, err

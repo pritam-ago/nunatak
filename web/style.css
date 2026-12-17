@@ -190,3 +190,13 @@ footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 16
 .safety.none { border-style: dashed; background: transparent; }
 .safety.none .safety-src { color: var(--danger); font-size: 1rem; margin: 0; }
 .safety.none blockquote { display: none; }
+
+.banner {
+  padding: 10px 28px;
+  background: var(--danger-bg);
+  border-bottom: 1px solid var(--danger);
+  color: var(--text);
+  font-size: 0.92rem;
+}
+.banner strong { color: var(--danger); }
+.banner code { color: var(--accent); }

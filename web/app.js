@@ -33,11 +33,34 @@
         ? `${h.chat_model} · ${h.chunks} passages · ${h.documents.length} docs`
         : (h.ollama && h.ollama.reachable ? "Model missing: see server log" : "Ollama not running");
       el.className = "badge " + (ready ? "ok" : "bad");
+      showBanner(h);
       el.title = ready ? `Embeddings: ${h.embed_model}. Documents: ${h.documents.join(", ")}` : (h.ollama.error || "");
     } catch (e) {
       el.textContent = "Server unreachable";
       el.className = "badge bad";
+      showBanner(null);
     }
+  }
+
+  // Banner when Ollama or a model is unavailable. The server re-checks every
+  // 5 s; so does this page, and the banner clears by itself.
+  function showBanner(h) {
+    const b = document.getElementById("banner");
+    let html = "";
+    if (!h) {
+      html = "<strong>Nunatak server unreachable.</strong> Is <code>nunatak serve</code> still running?";
+    } else if (!h.ollama.reachable) {
+      html = "<strong>Ollama is not running.</strong> Answers are unavailable until it starts: run <code>ollama serve</code> or open Ollama. Retrying every 5 s.";
+    } else if (!h.models_ready.chat || !h.models_ready.embed) {
+      const missing = [];
+      if (!h.models_ready.chat) missing.push(h.chat_model);
+      if (!h.models_ready.embed) missing.push(h.embed_model);
+      html = "<strong>Model missing.</strong> Run " + missing.map((m) => "<code>ollama pull " + m.replace(/[<>&"]/g, "") + "</code>").join(" and ") + ".";
+    } else if (h.chunks === 0) {
+      html = "<strong>The library is empty.</strong> Run <code>nunatak ingest --lang en</code>.";
+    }
+    b.innerHTML = html;
+    b.hidden = html === "";
   }
 
   // --- examples ---
@@ -220,4 +243,5 @@
   loadHealth();
   loadSync();
   setInterval(loadSync, 10000);
+  setInterval(loadHealth, 5000);
 })();

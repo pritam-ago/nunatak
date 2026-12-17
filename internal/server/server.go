@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/pritam-ago/nunatak/internal/answer"
@@ -42,6 +43,39 @@ type Server struct {
 	Status func(r *http.Request) ollama.Status
 	// Sync, if set, backs the sync panel and the "Sync now" button.
 	Sync SyncService
+
+	health atomic.Pointer[ollama.Status] // last background check, if WatchOllama runs
+}
+
+// WatchOllama checks Ollama every interval until ctx ends, caching the
+// result for /api/health and logging when it goes down or comes back. The
+// server keeps serving while Ollama is down; the UI shows a banner.
+func (s *Server) WatchOllama(ctx context.Context, every time.Duration) {
+	check := func() {
+		st := ollama.Check(ctx, s.Cfg.OllamaURL)
+		prev := s.health.Swap(&st)
+		switch {
+		case prev == nil && !st.Reachable:
+			log.Printf("Ollama is not reachable at %s: serving anyway and retrying every %s (start it with: ollama serve)", s.Cfg.OllamaURL, every)
+		case prev != nil && prev.Reachable && !st.Reachable:
+			log.Printf("Ollama went down; retrying every %s", every)
+		case prev != nil && !prev.Reachable && st.Reachable:
+			log.Printf("Ollama is reachable again")
+		}
+	}
+	check()
+	go func() {
+		t := time.NewTicker(every)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				check()
+			}
+		}
+	}()
 }
 
 // SyncService syncs the library from a base station.
@@ -117,7 +151,12 @@ type healthResponse struct {
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	st := s.Status(r)
+	var st ollama.Status
+	if cached := s.health.Load(); cached != nil {
+		st = *cached
+	} else {
+		st = s.Status(r)
+	}
 	ready := map[string]bool{"chat": st.Has(s.Cfg.ChatModel), "embed": st.Has(s.Cfg.EmbedModel)}
 	chunks, docs := 0, []string(nil)
 	if s.Cfg.Stats != nil {

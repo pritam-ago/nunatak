@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pritam-ago/nunatak/internal/answer"
 	"github.com/pritam-ago/nunatak/internal/ollama"
@@ -97,5 +98,19 @@ func TestSyncEndpoints(t *testing.T) {
 	s.Handler().ServeHTTP(rec, httptest.NewRequest("POST", "/api/sync", nil))
 	if rec.Code != 200 || fs.runs != 1 || !strings.Contains(rec.Body.String(), "a.pdf") {
 		t.Fatalf("sync: %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestWatchOllamaCachesStatus(t *testing.T) {
+	down := httptest.NewServer(http.NotFoundHandler())
+	down.Close() // nothing listens here any more
+	s := New(fakeAsker{}, Config{OllamaURL: down.URL, ChatModel: "qwen3:8b", EmbedModel: "e"})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s.WatchOllama(ctx, time.Hour)
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/api/health", nil))
+	if !strings.Contains(rec.Body.String(), `"reachable":false`) || !strings.Contains(rec.Body.String(), "ollama serve") {
+		t.Fatalf("health while Ollama is down: %s", rec.Body)
 	}
 }
