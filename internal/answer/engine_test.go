@@ -225,3 +225,19 @@ func TestExpandedQueryNeedsLexicalAgreement(t *testing.T) {
 		t.Fatalf("inflated expanded cosine passed: %+v (llm calls %d)", r, l.calls)
 	}
 }
+
+func TestSafetyQuotesClosestPassage(t *testing.T) {
+	fr := &fakeRetriever{r: ret(0.8), safety: index.Retrieval{
+		Results: []index.Result{
+			{Chunk: index.Chunk{Doc: "cold", Page: 2, Text: "Treat very gently (hypothermia)."}, Cosine: 0.75, RRF: 0.033},
+			{Chunk: index.Chunk{Doc: "cold", Page: 5, Text: "Frostbite treatment: rewarm in warm water."}, Cosine: 0.86, RRF: 0.030},
+		},
+		Signals: index.Signals{TopCosine: 0.86},
+	}}
+	e := &Engine{Retriever: fr, LLM: &fakeLLM{reply: "x [S1]."}, Gate: testGate,
+		Safety: &SafetyConfig{Docs: map[string]bool{"cold": true}}}
+	r, _ := e.Ask(context.Background(), "How do I treat frostbite?")
+	if r.SafetyPassage == nil || r.SafetyPassage.Page != 5 {
+		t.Fatalf("safety box should quote the closest passage: %+v", r.SafetyPassage)
+	}
+}

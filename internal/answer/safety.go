@@ -58,7 +58,7 @@ func (e *Engine) safety(ctx context.Context, question string, _ index.Retrieval,
 	}
 	ret, err := e.Retriever.Retrieve(ctx, index.Query{
 		Text:   question,
-		K:      1,
+		K:      5,
 		Filter: func(c index.Chunk) bool { return docs[c.Doc] },
 	})
 	if err != nil {
@@ -70,7 +70,15 @@ func (e *Engine) safety(ctx context.Context, question string, _ index.Retrieval,
 		resp.SafetyNote = NoProcedureNote
 		return nil
 	}
-	c := ret.Results[0].Chunk
+	// Quote the passage closest in meaning (highest cosine), not the fused
+	// top: BM25 can rank a passage first on one common word ("treat").
+	best := ret.Results[0]
+	for _, r := range ret.Results[1:] {
+		if r.Cosine > best.Cosine {
+			best = r
+		}
+	}
+	c := best.Chunk
 	resp.SafetyPassage = &Citation{Tag: "safety", Doc: c.Doc, Page: c.Page, Text: c.Text}
 	return nil
 }

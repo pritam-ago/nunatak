@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/pritam-ago/nunatak/internal/answer"
+	"github.com/pritam-ago/nunatak/internal/index"
 	"github.com/pritam-ago/nunatak/internal/library"
 )
 
@@ -30,6 +31,7 @@ func runAsk(ctx context.Context, args []string) error {
 	c := commonFlags(fs)
 	asJSON := fs.Bool("json", false, "print the full JSON response")
 	retrieveOnly := fs.Bool("retrieve-only", false, "print the gate decision and ranked passages without an answer (for tuning)")
+	safetyOnly := fs.Bool("safety", false, "with --retrieve-only: search only documents tagged safety")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
@@ -44,7 +46,16 @@ func runAsk(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		ret, dec, rewrites, err := eng.Retrieve(ctx, q)
+		var ret index.Retrieval
+		var dec answer.GateDecision
+		var rewrites []string
+		if *safetyOnly {
+			docs := eng.Safety.Docs
+			ret, err = eng.Retriever.Retrieve(ctx, index.Query{Text: q, K: c.TopK, Filter: func(ch index.Chunk) bool { return docs[ch.Doc] }})
+			dec = eng.Gate.Decide(ret.Signals)
+		} else {
+			ret, dec, rewrites, err = eng.Retrieve(ctx, q)
+		}
 		if err != nil {
 			return err
 		}

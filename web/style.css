@@ -187,3 +187,6 @@ footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 16
 .sync button:hover:not(:disabled) { background: var(--accent); color: var(--bg); }
 .sync button:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--muted); color: var(--muted); }
 .sync #sync-msg { flex-basis: 100%; margin: 0; }
+.safety.none { border-style: dashed; background: transparent; }
+.safety.none .safety-src { color: var(--danger); font-size: 1rem; margin: 0; }
+.safety.none blockquote { display: none; }

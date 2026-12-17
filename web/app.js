@@ -92,10 +92,17 @@
     for (const c of res.citations) current.byTag[c.tag] = c;
 
     const safety = $("safety");
+    safety.classList.remove("none");
     if (res.safety && res.safety_passage) {
       const p = res.safety_passage;
       $("safety-src").textContent = `Word for word from ${p.doc}, page ${p.page}`;
       $("safety-text").textContent = p.text;
+      safety.hidden = false;
+    } else if (res.safety) {
+      // A safety question with no passage that passes the gate on its own.
+      $("safety-src").textContent = res.safety_note || "No emergency procedure for this in the library.";
+      $("safety-text").textContent = "";
+      safety.classList.add("none");
       safety.hidden = false;
     } else {
       safety.hidden = true;
