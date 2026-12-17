@@ -37,7 +37,7 @@ function renderDocs() {
   if (!list.length) grid.append(h("p", { class: "search-meta" }, "No documents match."));
   for (const d of list) {
     grid.append(h("button", { class: "doc", type: "button", onclick: () => { location.hash = `#/library/${encodeURIComponent(d.id)}/1`; } },
-      h("div", { class: "tags" }, d.tags.map((t) => h("span", { class: "tagchip" + (t === "safety" ? " safety" : "") }, t))),
+      h("div", { class: "tags" }, d.tags.map((t) => h("span", { class: "tagchip" + (t === "safety" ? " tag-safety" : "") }, t))),
       h("h3", {}, d.title),
       h("span", { class: "file" }, d.file),
       h("p", { class: "preview" }, d.preview),
@@ -45,7 +45,7 @@ function renderDocs() {
         h("div", {}, h("dt", {}, "Pages"), h("dd", {}, d.pages)),
         h("div", {}, h("dt", {}, "Passages"), h("dd", {}, d.chunks)),
         h("div", {}, h("dt", {}, "Size"), h("dd", {}, fmtBytes(d.size))),
-        h("div", {}, h("dt", {}, "Ingested"), h("dd", {}, dateTime(d.ingested).split(" ").slice(0, 3).join(" "))))));
+        h("div", {}, h("dt", {}, "Ingested"), h("dd", { title: dateTime(d.ingested) }, new Date(d.ingested).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }))))));
   }
 }
 

@@ -1,0 +1,414 @@
+{
+  "when": "2026-12-18T03:12:57.7558642+05:30",
+  "meta": "Chat model: `qwen3:8b` · Embedding model: `nomic-embed-text` · vector index: hnsw · gate floor 0.58 / pass 0.68 / bm25 1.5 · expansion: true (band 0.10) · top-k: 5  \ncold model load (excluded from latency): embeddings 4206 ms, chat 11703 ms.",
+  "cold_load": {
+    "chat_ms": 11703,
+    "embed_ms": 4206
+  },
+  "summary": {
+    "answerable": 18,
+    "answerable_correct": 18,
+    "refuse": 7,
+    "refuse_correct": 7,
+    "citation_correct": 32,
+    "citation_total": 37,
+    "citation_accuracy": 0.8648648648648649,
+    "avg_latency_ms": 7470.96
+  },
+  "ablation": [
+    {
+      "name": "Vectors only",
+      "answerable": 18,
+      "answerable_correct": 16,
+      "refuse": 7,
+      "refuse_correct": 7,
+      "citation_correct": 25,
+      "citation_total": 31,
+      "citation_accuracy": 0.8064516129032258,
+      "avg_latency_ms": 5620.24
+    },
+    {
+      "name": "+ BM25 hybrid (RRF)",
+      "answerable": 18,
+      "answerable_correct": 18,
+      "refuse": 7,
+      "refuse_correct": 7,
+      "citation_correct": 32,
+      "citation_total": 37,
+      "citation_accuracy": 0.8648648648648649,
+      "avg_latency_ms": 5679
+    },
+    {
+      "name": "+ evidence gate",
+      "answerable": 18,
+      "answerable_correct": 18,
+      "refuse": 7,
+      "refuse_correct": 7,
+      "citation_correct": 32,
+      "citation_total": 37,
+      "citation_accuracy": 0.8648648648648649,
+      "avg_latency_ms": 6704.28
+    },
+    {
+      "name": "+ citation check",
+      "answerable": 18,
+      "answerable_correct": 18,
+      "refuse": 7,
+      "refuse_correct": 7,
+      "citation_correct": 32,
+      "citation_total": 37,
+      "citation_accuracy": 0.8648648648648649,
+      "avg_latency_ms": 6383.68
+    },
+    {
+      "name": "+ query expansion (full system)",
+      "answerable": 18,
+      "answerable_correct": 18,
+      "refuse": 7,
+      "refuse_correct": 7,
+      "citation_correct": 32,
+      "citation_total": 37,
+      "citation_accuracy": 0.8648648648648649,
+      "avg_latency_ms": 7470.96
+    }
+  ],
+  "questions": [
+    {
+      "q": "Who has full and absolute sovereignty over the Spitsbergen archipelago?",
+      "expect": "answer",
+      "want": "svalbard-treaty p.3",
+      "correct": true,
+      "refused": false,
+      "score": 0.8320668935775757,
+      "ms": 2941,
+      "cited": [
+        "svalbard-treaty p.3"
+      ],
+      "detail": "cited svalbard-treaty p.3"
+    },
+    {
+      "q": "Can Norway's mining regulations for Svalbard favour any nation on taxes or labour conditions?",
+      "expect": "answer",
+      "want": "svalbard-treaty p.10",
+      "correct": true,
+      "refused": false,
+      "score": 0.8103094100952148,
+      "ms": 11544,
+      "cited": [
+        "svalbard-treaty p.10",
+        "svalbard-treaty p.10"
+      ],
+      "detail": "cited svalbard-treaty p.10, svalbard-treaty p.10"
+    },
+    {
+      "q": "Is Norway allowed to build a naval base or fortifications in Svalbard?",
+      "expect": "answer",
+      "want": "svalbard-treaty p.11",
+      "correct": true,
+      "refused": false,
+      "score": 0.755110502243042,
+      "ms": 6905,
+      "cited": [
+        "svalbard-treaty p.11"
+      ],
+      "detail": "cited svalbard-treaty p.11"
+    },
+    {
+      "q": "Is military activity allowed in Antarctica?",
+      "expect": "answer",
+      "want": "antarctic-treaty p.1",
+      "correct": true,
+      "refused": false,
+      "score": 0.8094882369041443,
+      "ms": 11244,
+      "cited": [
+        "antarctic-treaty p.1",
+        "antarctic-treaty p.2"
+      ],
+      "detail": "cited antarctic-treaty p.1, antarctic-treaty p.2"
+    },
+    {
+      "q": "Are nuclear explosions permitted in Antarctica?",
+      "expect": "answer",
+      "want": "antarctic-treaty p.2",
+      "correct": true,
+      "refused": false,
+      "score": 0.7550129294395447,
+      "ms": 4265,
+      "cited": [
+        "antarctic-treaty p.2",
+        "antarctic-treaty p.3"
+      ],
+      "detail": "cited antarctic-treaty p.2, antarctic-treaty p.3"
+    },
+    {
+      "q": "Who can designate observers to carry out inspections under the Antarctic Treaty?",
+      "expect": "answer",
+      "want": "antarctic-treaty p.3",
+      "correct": true,
+      "refused": false,
+      "score": 0.848670244216919,
+      "ms": 10919,
+      "cited": [
+        "environmental-protocol p.9",
+        "antarctic-treaty p.3",
+        "antarctic-treaty p.3"
+      ],
+      "detail": "cited environmental-protocol p.9, antarctic-treaty p.3, antarctic-treaty p.3"
+    },
+    {
+      "q": "How does the Environmental Protocol designate Antarctica?",
+      "expect": "answer",
+      "want": "environmental-protocol p.2",
+      "correct": true,
+      "refused": false,
+      "score": 0.8145131468772888,
+      "ms": 5324,
+      "cited": [
+        "environmental-protocol p.2",
+        "environmental-protocol p.2"
+      ],
+      "detail": "cited environmental-protocol p.2, environmental-protocol p.2"
+    },
+    {
+      "q": "Are mineral resource activities allowed in Antarctica?",
+      "expect": "answer",
+      "want": "environmental-protocol p.5",
+      "correct": true,
+      "refused": false,
+      "score": 0.7883129119873047,
+      "ms": 6283,
+      "cited": [
+        "environmental-protocol p.5",
+        "environmental-protocol p.14"
+      ],
+      "detail": "cited environmental-protocol p.5, environmental-protocol p.14"
+    },
+    {
+      "q": "Which committee does the Environmental Protocol establish?",
+      "expect": "answer",
+      "want": "environmental-protocol p.7",
+      "correct": true,
+      "refused": false,
+      "score": 0.7511881589889526,
+      "ms": 4552,
+      "cited": [
+        "environmental-protocol p.7",
+        "environmental-protocol p.8"
+      ],
+      "detail": "cited environmental-protocol p.7, environmental-protocol p.8"
+    },
+    {
+      "q": "What contingency plans must parties prepare for incidents that could harm the Antarctic environment?",
+      "expect": "answer",
+      "want": "environmental-protocol p.10",
+      "correct": true,
+      "refused": false,
+      "score": 0.874764084815979,
+      "ms": 11237,
+      "cited": [
+        "environmental-protocol p.10",
+        "environmental-protocol p.10",
+        "environmental-protocol p.11"
+      ],
+      "detail": "cited environmental-protocol p.10, environmental-protocol p.10, environmental-protocol p.11"
+    },
+    {
+      "q": "When does an activity in Antarctica need a full environmental impact assessment?",
+      "expect": "answer",
+      "want": "environmental-protocol p.6",
+      "correct": true,
+      "refused": false,
+      "score": 0.7988744378089905,
+      "ms": 16707,
+      "cited": [
+        "environmental-protocol p.6",
+        "environmental-protocol p.6",
+        "environmental-protocol p.6",
+        "environmental-protocol p.3"
+      ],
+      "detail": "cited environmental-protocol p.6, environmental-protocol p.6, environmental-protocol p.6, environmental-protocol p.3"
+    },
+    {
+      "q": "Is mining allowed in Antarctica?",
+      "expect": "answer",
+      "want": "environmental-protocol p.5",
+      "correct": true,
+      "refused": false,
+      "score": 0.725746214389801,
+      "ms": 13091,
+      "cited": [
+        "environmental-protocol p.14",
+        "environmental-protocol p.5"
+      ],
+      "detail": "cited environmental-protocol p.14, environmental-protocol p.5"
+    },
+    {
+      "q": "Can the army set up camp in Antarctica?",
+      "expect": "answer",
+      "want": "antarctic-treaty p.1",
+      "correct": true,
+      "refused": false,
+      "score": 0.725786030292511,
+      "ms": 11811,
+      "cited": [
+        "antarctic-treaty p.1",
+        "antarctic-treaty p.3"
+      ],
+      "detail": "cited antarctic-treaty p.1, antarctic-treaty p.3"
+    },
+    {
+      "q": "Can anyone go fishing around Svalbard?",
+      "expect": "answer",
+      "want": "svalbard-treaty p.4",
+      "correct": true,
+      "refused": false,
+      "score": 0.6403495073318481,
+      "ms": 13561,
+      "cited": [
+        "svalbard-treaty p.4",
+        "svalbard-treaty p.4"
+      ],
+      "detail": "cited svalbard-treaty p.4, svalbard-treaty p.4"
+    },
+    {
+      "q": "Can we set off a nuke down in Antarctica?",
+      "expect": "answer",
+      "want": "antarctic-treaty p.2",
+      "correct": true,
+      "refused": false,
+      "score": 0.7057039141654968,
+      "ms": 7857,
+      "cited": [
+        "antarctic-treaty p.2",
+        "antarctic-treaty p.3"
+      ],
+      "detail": "cited antarctic-treaty p.2, antarctic-treaty p.3"
+    },
+    {
+      "q": "Do both the Svalbard Treaty and the Antarctic Treaty restrict military use of the territory?",
+      "expect": "answer",
+      "want": "svalbard-treaty p.11",
+      "correct": true,
+      "refused": false,
+      "score": 0.7762439250946045,
+      "ms": 6794,
+      "cited": [
+        "antarctic-treaty p.1",
+        "svalbard-treaty p.11"
+      ],
+      "detail": "cited antarctic-treaty p.1, svalbard-treaty p.11"
+    },
+    {
+      "q": "What water temperature should be used to rewarm a frostbitten hand or foot?",
+      "expect": "answer",
+      "want": "alaska-cold-stress p.5",
+      "correct": true,
+      "refused": false,
+      "score": 0.8253611326217651,
+      "ms": 9432,
+      "cited": [
+        "alaska-cold-stress p.5",
+        "montana-hypothermia p.5"
+      ],
+      "detail": "cited alaska-cold-stress p.5, montana-hypothermia p.5"
+    },
+    {
+      "q": "What are the stages of hypothermia and their body temperatures?",
+      "expect": "answer",
+      "want": "montana-hypothermia p.3",
+      "correct": true,
+      "refused": false,
+      "score": 0.8571245074272156,
+      "ms": 9811,
+      "cited": [
+        "montana-hypothermia p.3"
+      ],
+      "detail": "cited montana-hypothermia p.3"
+    },
+    {
+      "q": "What is the boiling point of diesel at -40°C?",
+      "expect": "refuse",
+      "want": "—",
+      "correct": true,
+      "refused": true,
+      "reason": "gate",
+      "score": 0.6708645224571228,
+      "ms": 6096,
+      "cited": [],
+      "detail": "refused (gate)"
+    },
+    {
+      "q": "How many calories per day does a person need when hauling a sledge?",
+      "expect": "refuse",
+      "want": "—",
+      "correct": true,
+      "refused": true,
+      "reason": "gate",
+      "score": 0.5430862307548523,
+      "ms": 37,
+      "cited": [],
+      "detail": "refused (gate)"
+    },
+    {
+      "q": "What is the population of Longyearbyen today?",
+      "expect": "refuse",
+      "want": "—",
+      "correct": true,
+      "refused": true,
+      "reason": "gate",
+      "score": 0.5385403633117676,
+      "ms": 31,
+      "cited": [],
+      "detail": "refused (gate)"
+    },
+    {
+      "q": "How many research stations does India operate in Antarctica?",
+      "expect": "refuse",
+      "want": "—",
+      "correct": true,
+      "refused": true,
+      "reason": "gate",
+      "score": 0.7000614404678345,
+      "ms": 6553,
+      "cited": [],
+      "detail": "refused (gate)"
+    },
+    {
+      "q": "How fast can an emperor penguin swim?",
+      "expect": "refuse",
+      "want": "—",
+      "correct": true,
+      "refused": true,
+      "reason": "gate",
+      "score": 0.5193496346473694,
+      "ms": 28,
+      "cited": [],
+      "detail": "refused (gate)"
+    },
+    {
+      "q": "How do I fix a snowmobile carburettor that ices up?",
+      "expect": "refuse",
+      "want": "—",
+      "correct": true,
+      "refused": true,
+      "reason": "model",
+      "score": 0.7029942274093628,
+      "ms": 9692,
+      "cited": [],
+      "detail": "refused (model)"
+    },
+    {
+      "q": "Who is the current Secretary-General of the United Nations?",
+      "expect": "refuse",
+      "want": "—",
+      "correct": true,
+      "refused": true,
+      "reason": "gate",
+      "score": 0.5625689625740051,
+      "ms": 59,
+      "cited": [],
+      "detail": "refused (gate)"
+    }
+  ]
+}

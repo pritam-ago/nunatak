@@ -83,7 +83,7 @@ function renderHistory() {
   if (!store.history.length) ol.append(h("li", { class: "rail-note" }, "No questions yet."));
   for (const it of store.history) {
     const r = it.resp;
-    const cls = r.safety ? "safety" : r.refused ? "refused" : "";
+    const cls = r.safety ? "dot-safety" : r.refused ? "dot-refused" : "";
     ol.append(h("li", {}, h("button", {
       type: "button", "aria-current": it.id === store.current ? "true" : "false", title: it.q, onclick: () => showHistory(it.id),
     }, h("span", { class: "dot " + cls }), it.q.length > 70 ? it.q.slice(0, 69) + "…" : it.q)));

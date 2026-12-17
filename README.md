@@ -43,6 +43,18 @@ Sync demo with two terminals:
 ./nunatak.exe serve --port 8080 --station http://127.0.0.1:9000   # field laptop: use "Sync now"
 ```
 
+## The UI
+
+![Answer with citations](docs/screenshots/02-answered-1920x1080.png)
+
+The web UI is a "polar night instrument" (design tokens in [web/DESIGN.md](web/DESIGN.md)). It has three views:
+
+- **Ask.** A command-line input sits above an **evidence meter**, which shows the top evidence score against the gate's floor and pass thresholds. Under it, a **pipeline trace** shows each stage live (`search 86 ms → gate ✓ → LLM 9.9 s → citations ✓`). Answers have inline citation chips linked to numbered source cards. Refusals show the closest passages that were found but not used. The safety panel is the only place expedition orange appears.
+- **Library.** Documents with filter and sort, retrieve-only passage search (no LLM), and a reader. The reader shows the original PDF in the browser's own viewer beside the text exactly as Nunatak indexed it, with chunk markers. Every citation's "Open at page" lands there with the passage highlighted.
+- **Insights.** Library and usage statistics in hand-drawn SVG charts, including the evidence-score distribution against the gate, plus the last eval run and its ablation. Usage statistics never store question text. They're kept in `data/stats.json` and can be reset.
+
+Everything is embedded in the binary: Inter and JetBrains Mono are bundled with their OFL licences (`web/fonts/`), there are no CDN links, and the browser makes no external requests. Screenshots at 1920×1080 and 1366×768 are in [docs/screenshots](docs/screenshots). `scripts/ui-test.js` regenerates them and checks the UI (optional, dev only).
+
 ## Commands
 
 | Command | What it does |
@@ -50,7 +62,7 @@ Sync demo with two terminals:
 | `nunatak ingest [--library ./library] [--lang en]` | PDFs → pages → chunks → embeddings → `data/index.json` plus the HNSW graph `data/index.hnsw`. `--lang en` drops non-English sentences. |
 | `nunatak serve [--port 8080] [--host 127.0.0.1] [--station URL]` | Web UI and HTTP API. Starts even if Ollama is down, and re-checks it every 5 s. |
 | `nunatak ask "question" [--json] [--retrieve-only [--safety]]` | One-shot answer on the command line. `--retrieve-only` shows the gate decision and ranked passages without an answer. |
-| `nunatak eval [--ablation]` | Scores `eval/questions.json` and writes `eval/results.md`. `--ablation` runs five setups. |
+| `nunatak eval [--ablation]` | Scores `eval/questions.json` and writes `eval/results.md` and `eval/results.json` (shown in Insights). `--ablation` runs five setups. |
 | `nunatak tune` | Replays the evidence gate over a sweep of thresholds (no LLM calls). |
 | `nunatak bench [--synthetic N]` | HNSW recall@5 against brute force, and query latency for both. |
 | `nunatak station --library DIR [--port 9000]` | Serves a library to field laptops on the LAN. |

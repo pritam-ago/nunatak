@@ -47,12 +47,15 @@ export function histogram(bins, series, { xLabel = "", yLabel = "", vlines = [],
   const svg = frame(width, height);
   const iw = width - m.l - m.r, ih = height - m.t - m.b;
   const totals = bins.map((b) => b.values.reduce((a, c) => a + c, 0));
-  const max = niceMax(Math.max(1, ...totals));
+  // Counts are integers: use whole-number gridlines (no repeated labels).
+  const top = Math.max(1, ...totals);
+  const ticks = Math.min(4, top);
+  const max = top <= 4 ? top : Math.ceil(niceMax(top) / ticks) * ticks;
   const bw = iw / bins.length;
-  for (let g = 0; g <= 4; g++) {
-    const y = m.t + ih - (ih * g) / 4;
+  for (let g = 0; g <= ticks; g++) {
+    const y = m.t + ih - (ih * g) / ticks;
     svg.append(s("line", { class: "grid", x1: m.l, x2: m.l + iw, y1: y, y2: y }),
-      text(m.l - 8, y + 4, Math.round((max * g) / 4), { "text-anchor": "end" }));
+      text(m.l - 8, y + 4, Math.round((max * g) / ticks), { "text-anchor": "end" }));
   }
   bins.forEach((b, i) => {
     let acc = 0;
