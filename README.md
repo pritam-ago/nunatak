@@ -118,6 +118,8 @@ Unit tests cover the chunker, BM25 scoring, RRF, citation parsing, mapping and c
 - **Page numbers are physical PDF pages** (1 = first page of the file), not the page numbers printed in the document.
 - **Brute-force vector search and a JSON index.** Fine for hundreds or thousands of chunks; HNSW and a binary format come later.
 - **The gate threshold is global.** 0.55 suits `nomic-embed-text` on this library (on-topic questions score about 0.75, off-topic about 0.52 to 0.56), but a near-miss question can pass the gate and then relies on the model and the citation check to refuse.
+- **Vocabulary gaps.** Retrieval relies on the question's wording overlapping the text. "Is mining allowed?" misses the Protocol's ban on "mineral resource activities" and is refused, while "Are mineral resource activities allowed?" is answered and cited. A reranker or query expansion would help.
+- **Thin refusal margin.** Off-topic questions score 0.52 to 0.56, just under the 0.55 gate. Ones that slip through are refused by the model and the citation check, at the cost of an LLM call. Watch the logged `top_score` as the library grows.
 - **The citation check is structural.** It checks that cited sources exist, not that they support the claim.
 - **Safety mode is a keyword list,** English only, and the starter library has no field safety manual yet.
 - **No reranker, no multilingual support, no auth, no sync** with a base station. Those come in later phases.
