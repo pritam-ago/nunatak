@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/pritam-ago/nunatak/internal/server"
@@ -19,6 +20,7 @@ func runServe(ctx context.Context, args []string) error {
 	c := commonFlags(fs)
 	port := fs.Int("port", 8080, "HTTP port")
 	host := fs.String("host", "127.0.0.1", "interface to listen on (0.0.0.0 to share on the local network)")
+	station := fs.String("station", env("NUNATAK_STATION", ""), "base station URL for library sync, e.g. http://192.168.1.10:9000")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
@@ -33,6 +35,7 @@ func runServe(ctx context.Context, args []string) error {
 		Stats:      func() (int, []string) { return idx.Len(), idx.Docs() },
 		Gate:       c.Gate,
 	})
+	srv.Sync = &syncer{cfg: c, idx: idx, station: strings.TrimRight(*station, "/"), safety: eng.Safety}
 	addr := net.JoinHostPort(*host, strconv.Itoa(*port))
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {

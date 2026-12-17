@@ -68,3 +68,34 @@ func TestHealthAndUI(t *testing.T) {
 		t.Fatal("UI references an external URL")
 	}
 }
+
+type fakeSync struct{ runs int }
+
+func (f *fakeSync) Status(context.Context) any {
+	return map[string]any{"configured": true, "reachable": true}
+}
+func (f *fakeSync) Run(context.Context) (any, error) {
+	f.runs++
+	return map[string]any{"downloaded": []string{"a.pdf"}}, nil
+}
+
+func TestSyncEndpoints(t *testing.T) {
+	s := New(fakeAsker{}, Config{})
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/api/sync/status", nil))
+	if !strings.Contains(rec.Body.String(), `"configured":false`) {
+		t.Fatalf("unconfigured status: %s", rec.Body)
+	}
+	rec = httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, httptest.NewRequest("POST", "/api/sync", nil))
+	if rec.Code != 400 {
+		t.Fatalf("sync without station: %d", rec.Code)
+	}
+	fs := &fakeSync{}
+	s.Sync = fs
+	rec = httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, httptest.NewRequest("POST", "/api/sync", nil))
+	if rec.Code != 200 || fs.runs != 1 || !strings.Contains(rec.Body.String(), "a.pdf") {
+		t.Fatalf("sync: %d %s", rec.Code, rec.Body)
+	}
+}

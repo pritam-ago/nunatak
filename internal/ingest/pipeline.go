@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/pritam-ago/nunatak/internal/index"
 )
@@ -60,4 +63,41 @@ func EmbedChunks(ctx context.Context, emb Embedder, chunks []index.Chunk, batch 
 		}
 	}
 	return vectors, nil
+}
+
+// Reindex re-ingests the named library files into idx incrementally: each
+// document's old chunks are removed and its new chunks added, updating BM25
+// and the vector index in place. A file that no longer exists is removed
+// from the index. Non-PDF names are ignored. It returns the documents changed.
+func Reindex(ctx context.Context, idx *index.Index, dir string, files []string, opt Options, emb Embedder) ([]string, error) {
+	var done []string
+	for _, name := range files {
+		if !strings.EqualFold(filepath.Ext(name), ".pdf") {
+			continue
+		}
+		path := filepath.Join(dir, name)
+		doc := DocName(path)
+		if _, err := os.Stat(path); os.IsNotExist(err) {
+			if err := idx.ReplaceDoc(doc, nil, nil); err != nil {
+				return done, err
+			}
+			log.Printf("reindex: %s removed", doc)
+			done = append(done, doc)
+			continue
+		}
+		chunks, err := ChunkFile(path, opt)
+		if err != nil {
+			return done, fmt.Errorf("reindex %s: %w", doc, err)
+		}
+		vecs, err := EmbedChunks(ctx, emb, chunks, opt.BatchSize)
+		if err != nil {
+			return done, fmt.Errorf("reindex %s: %w", doc, err)
+		}
+		if err := idx.ReplaceDoc(doc, chunks, vecs); err != nil {
+			return done, err
+		}
+		log.Printf("reindex: %s now has %d chunks", doc, len(chunks))
+		done = append(done, doc)
+	}
+	return done, nil
 }

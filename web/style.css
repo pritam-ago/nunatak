@@ -156,3 +156,34 @@ footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 16
   .ask { flex-direction: column; }
   .ask button { padding: 12px; }
 }
+
+.sync {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 860px;
+  width: calc(100% - 40px);
+  margin: 0 auto 20px;
+  padding: 10px 16px;
+  border: 1px solid var(--bg-3);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+}
+.sync .sep { color: var(--bg-3); margin: 0 4px; }
+.sync .muted, .muted { color: var(--muted); }
+.sync .ok { color: var(--hi); }
+.sync .bad { color: var(--danger); }
+.sync button {
+  font: inherit;
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+.sync button:hover:not(:disabled) { background: var(--accent); color: var(--bg); }
+.sync button:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--muted); color: var(--muted); }
+.sync #sync-msg { flex-basis: 100%; margin: 0; }

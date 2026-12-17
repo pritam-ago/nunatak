@@ -40,6 +40,14 @@ type Server struct {
 	Cfg    Config
 	// Status checks Ollama; replaceable in tests.
 	Status func(r *http.Request) ollama.Status
+	// Sync, if set, backs the sync panel and the "Sync now" button.
+	Sync SyncService
+}
+
+// SyncService syncs the library from a base station.
+type SyncService interface {
+	Status(ctx context.Context) any
+	Run(ctx context.Context) (any, error)
 }
 
 // New returns a server that checks the real Ollama for health.
@@ -56,6 +64,8 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/ask", s.handleAsk)
 	mux.HandleFunc("GET /api/health", s.handleHealth)
+	mux.HandleFunc("GET /api/sync/status", s.handleSyncStatus)
+	mux.HandleFunc("POST /api/sync", s.handleSync)
 	mux.Handle("GET /", http.FileServerFS(web.FS))
 	return logRequests(mux)
 }
@@ -147,4 +157,26 @@ func logRequests(next http.Handler) http.Handler {
 			log.Printf("%s %s %s", r.Method, r.URL.Path, time.Since(start).Round(time.Millisecond))
 		}
 	})
+}
+
+func (s *Server) handleSyncStatus(w http.ResponseWriter, r *http.Request) {
+	if s.Sync == nil {
+		writeJSON(w, http.StatusOK, map[string]any{"configured": false})
+		return
+	}
+	writeJSON(w, http.StatusOK, s.Sync.Status(r.Context()))
+}
+
+func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
+	if s.Sync == nil {
+		writeError(w, http.StatusBadRequest, "no station configured: start serve with --station http://<host>:9000")
+		return
+	}
+	res, err := s.Sync.Run(r.Context())
+	if err != nil {
+		log.Printf("sync failed: %v", err)
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
 }

@@ -59,6 +59,19 @@
     </dialog>
   </main>
 
+  <section class="sync" id="sync" aria-label="Library sync">
+    <div>
+      <strong>Library</strong>
+      <span id="sync-docs">…</span>
+      <span class="sep">·</span>
+      <span id="sync-last">never synced</span>
+      <span class="sep">·</span>
+      <span id="sync-station" class="muted">no base station</span>
+    </div>
+    <button type="button" id="sync-btn" disabled>Sync now</button>
+    <p id="sync-msg" class="muted" hidden></p>
+  </section>
+
   <footer>Answers come only from the PDFs in the library. If the library does not cover a question, Nunatak says so instead of guessing.</footer>
   <script src="app.js"></script>
 </body>

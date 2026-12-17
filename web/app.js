@@ -152,5 +152,65 @@
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); }
   });
 
+  // --- sync panel ---
+  function ago(iso) {
+    const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.round(s / 60) + " min ago";
+    if (s < 86400) return Math.round(s / 3600) + " h ago";
+    return new Date(iso).toLocaleString();
+  }
+
+  let syncing = false;
+  async function loadSync() {
+    try {
+      const r = await fetch("api/sync/status");
+      const s = await r.json();
+      $("sync-docs").textContent = s.documents !== undefined ? `${s.documents} documents · ${s.chunks} passages` : "";
+      $("sync-last").textContent = s.last_sync ? "last sync " + ago(s.last_sync) : "never synced";
+      const st = $("sync-station");
+      if (!s.configured) {
+        st.textContent = "no base station configured";
+        st.className = "muted";
+      } else if (s.reachable) {
+        st.textContent = "station reachable (" + s.remote_files + " files)";
+        st.className = "ok";
+      } else {
+        st.textContent = "station not reachable";
+        st.className = "bad";
+      }
+      st.title = s.station || "Start serve with --station http://<host>:9000";
+      $("sync-btn").disabled = syncing || s.running || !s.configured || !s.reachable;
+    } catch (e) {
+      $("sync-btn").disabled = true;
+    }
+  }
+
+  $("sync-btn").addEventListener("click", async () => {
+    syncing = true;
+    $("sync-btn").disabled = true;
+    $("sync-btn").textContent = "Syncing…";
+    const msg = $("sync-msg");
+    msg.hidden = false;
+    msg.textContent = "Comparing libraries with the base station…";
+    try {
+      const r = await fetch("api/sync", { method: "POST" });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`);
+      msg.textContent = body.in_sync || body.downloaded.length === 0
+        ? "Already up to date."
+        : `Downloaded ${body.downloaded.join(", ")}; re-indexed ${body.reindexed.length} document(s).`;
+      loadHealth();
+    } catch (e) {
+      msg.textContent = "Sync failed: " + e.message;
+    } finally {
+      syncing = false;
+      $("sync-btn").textContent = "Sync now";
+      loadSync();
+    }
+  });
+
   loadHealth();
+  loadSync();
+  setInterval(loadSync, 10000);
 })();

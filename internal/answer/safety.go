@@ -3,6 +3,7 @@ package answer
 import (
 	"context"
 	"regexp"
+	"sync"
 
 	"github.com/pritam-ago/nunatak/internal/index"
 )
@@ -23,20 +24,38 @@ func IsSafety(question string) bool {
 const NoProcedureNote = "No emergency procedure for this in the library."
 
 // SafetyConfig lists the documents tagged "safety" in library/manifest.json.
+// Set may be called while questions are answered (after a sync).
 type SafetyConfig struct {
+	mu   sync.RWMutex
 	Docs map[string]bool
+}
+
+// Set replaces the safety documents.
+func (s *SafetyConfig) Set(docs map[string]bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.Docs = docs
+}
+
+func (s *SafetyConfig) snapshot() map[string]bool {
+	if s == nil {
+		return nil
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.Docs
 }
 
 // safety fills the safety box: the best passage from safety-tagged
 // documents, quoted word for word, but only if that passage passes the gate
 // on its own. Otherwise it sets the "no procedure" note.
 func (e *Engine) safety(ctx context.Context, question string, _ index.Retrieval, resp *Response) error {
-	if e.Safety == nil || len(e.Safety.Docs) == 0 {
+	docs := e.Safety.snapshot()
+	if len(docs) == 0 {
 		resp.SafetyNote = NoProcedureNote
 		e.logf("safety: no documents tagged safety")
 		return nil
 	}
-	docs := e.Safety.Docs
 	ret, err := e.Retriever.Retrieve(ctx, index.Query{
 		Text:   question,
 		K:      1,

@@ -18,3 +18,4 @@ library/*.pdf
 .idea/
 .DS_Store
 Thumbs.db
+station-library/
