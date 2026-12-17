@@ -6,7 +6,7 @@ import (
 )
 
 func TestNormalize(t *testing.T) {
-	in := "Article\n1\n:\nThe High   Contracting Parties ( see map ) .\r\n\r\nSecond paragraph"
+	in := "Article\n1\n:\n\x1fThe High   Contracting Parties ( see map ) .\r\n\r\nSecond paragraph"
 	got := Normalize(in)
 	want := "Article 1: The High Contracting Parties (see map).\n\nSecond paragraph"
 	if got != want {

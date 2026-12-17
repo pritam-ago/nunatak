@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/pritam-ago/nunatak/internal/index"
 )
@@ -27,7 +28,15 @@ var (
 func Normalize(text string) string {
 	text = strings.ReplaceAll(text, "\r\n", "\n")
 	text = strings.ReplaceAll(text, "\r", "\n")
-	text = strings.ReplaceAll(text, " ", " ")
+	text = strings.ReplaceAll(text, "\u00a0", " ")
+	// Some PDF fonts emit control characters for ligatures such as "fi" or
+	// "Th"; drop them along with invalid UTF-8.
+	text = strings.Map(func(r rune) rune {
+		if (r < 0x20 && r != '\n' && r != '\t') || r == 0x7f || r == utf8.RuneError {
+			return -1
+		}
+		return r
+	}, text)
 	paras := paraBreak.Split(text, -1)
 	out := make([]string, 0, len(paras))
 	for _, p := range paras {

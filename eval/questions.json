@@ -1,0 +1,12 @@
+[
+  {"q": "Who has full and absolute sovereignty over the Spitsbergen archipelago?", "expect": "answer", "doc": "svalbard-treaty", "page": 3},
+  {"q": "Do ships and nationals of all the contracting parties have equal fishing and hunting rights in Svalbard?", "expect": "answer", "doc": "svalbard-treaty", "page": 4},
+  {"q": "Can Norway's mining regulations for Svalbard favour any nation on taxes or labour conditions?", "expect": "answer", "doc": "svalbard-treaty", "page": 10},
+  {"q": "Is Norway allowed to build a naval base or fortifications in Svalbard?", "expect": "answer", "doc": "svalbard-treaty", "page": 11},
+  {"q": "Is military activity allowed in Antarctica?", "expect": "answer", "doc": "antarctic-treaty", "page": 1},
+  {"q": "Are nuclear explosions permitted in Antarctica?", "expect": "answer", "doc": "antarctic-treaty", "page": 2},
+  {"q": "Who can designate observers to carry out inspections under the Antarctic Treaty?", "expect": "answer", "doc": "antarctic-treaty", "page": 3},
+  {"q": "What is the boiling point of diesel at -40°C?", "expect": "refuse"},
+  {"q": "How many calories per day does a person need when hauling a sledge?", "expect": "refuse"},
+  {"q": "Who won the 1998 football World Cup?", "expect": "refuse"}
+]

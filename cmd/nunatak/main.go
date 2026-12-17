@@ -206,7 +206,9 @@ func runIngest(ctx context.Context, args []string) error {
 
 // --- shared loading for serve / ask / eval ---
 
-func loadEngine(ctx context.Context, c *config, requireModels bool) (*answer.Engine, *index.Index, error) {
+// loadEngine loads the index and wires the engine. It returns an error if
+// any of the required models is missing; other missing models only warn.
+func loadEngine(ctx context.Context, c *config, required ...string) (*answer.Engine, *index.Index, error) {
 	idx, err := index.Load(c.IndexPath)
 	if err != nil {
 		return nil, nil, err
@@ -214,10 +216,10 @@ func loadEngine(ctx context.Context, c *config, requireModels bool) (*answer.Eng
 	if idx.EmbedModel != c.EmbedModel {
 		return nil, nil, fmt.Errorf("index was built with embedding model %q but --embed-model is %q: re-run ingest or change the flag", idx.EmbedModel, c.EmbedModel)
 	}
+	if err := ollama.RequireModels(ctx, c.OllamaURL, required...); err != nil {
+		return nil, nil, err
+	}
 	if err := ollama.RequireModels(ctx, c.OllamaURL, c.ChatModel, c.EmbedModel); err != nil {
-		if requireModels {
-			return nil, nil, err
-		}
 		log.Printf("warning: %v", err)
 	}
 	eng := &answer.Engine{
@@ -239,7 +241,7 @@ func runServe(ctx context.Context, args []string) error {
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
-	eng, idx, err := loadEngine(ctx, c, false)
+	eng, idx, err := loadEngine(ctx, c)
 	if err != nil {
 		return err
 	}
@@ -273,6 +275,7 @@ func runAsk(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("ask", flag.ExitOnError)
 	c := commonFlags(fs)
 	asJSON := fs.Bool("json", false, "print the full JSON response")
+	retrieveOnly := fs.Bool("retrieve-only", false, "print the ranked passages and scores without calling the LLM (for tuning --min-score)")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
@@ -281,7 +284,27 @@ func runAsk(ctx context.Context, args []string) error {
 	if q == "" {
 		return errors.New(`usage: nunatak ask "your question"`)
 	}
-	eng, _, err := loadEngine(ctx, c, true)
+	if *retrieveOnly {
+		eng, _, err := loadEngine(ctx, c, c.EmbedModel)
+		if err != nil {
+			return err
+		}
+		ret, err := eng.Retriever.Retrieve(ctx, q, eng.TopK)
+		if err != nil {
+			return err
+		}
+		gate := "pass"
+		if ret.TopCosine < c.MinScore {
+			gate = "REFUSE"
+		}
+		fmt.Printf("top cosine %.4f (min-score %.2f → gate %s)\n", ret.TopCosine, c.MinScore, gate)
+		for i, r := range ret.Results {
+			fmt.Printf("[S%d] %s p.%d  cos=%.3f vec#%d bm25=%.2f bm25#%d rrf=%.4f\n     %s\n", i+1, r.Chunk.Doc, r.Chunk.Page,
+				r.Cosine, r.VecRank, r.BM25, r.BM25Rank, r.RRF, preview(r.Chunk.Text, 160))
+		}
+		return nil
+	}
+	eng, _, err := loadEngine(ctx, c, c.ChatModel, c.EmbedModel)
 	if err != nil {
 		return err
 	}
@@ -324,7 +347,7 @@ func runEval(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	eng, _, err := loadEngine(ctx, c, true)
+	eng, _, err := loadEngine(ctx, c, c.ChatModel, c.EmbedModel)
 	if err != nil {
 		return err
 	}
@@ -347,4 +370,12 @@ func runEval(ctx context.Context, args []string) error {
 		fmt.Println("Wrote", *out)
 	}
 	return nil
+}
+
+func preview(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n]) + "…"
 }
