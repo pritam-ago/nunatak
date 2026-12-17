@@ -137,6 +137,7 @@ func commonFlags(fs *flag.FlagSet) *config {
 	fs.StringVar(&c.Synonyms, "synonyms", filepath.Join("data", "synonyms.json"), "BM25 synonyms file")
 	fs.StringVar(&c.Library, "library", "library", "folder of PDFs (and manifest.json)")
 	fs.IntVar(&c.TopK, "top-k", answer.DefaultTopK, "passages sent to the model")
+	hnswFlags(fs)
 	return c
 }
 

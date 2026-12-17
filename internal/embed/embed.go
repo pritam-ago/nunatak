@@ -88,3 +88,12 @@ func Normalize(v []float32) {
 		v[i] *= n
 	}
 }
+
+// EmbedQueries embeds several search queries in one request.
+func (c *Client) EmbedQueries(ctx context.Context, qs []string) ([][]float32, error) {
+	in := make([]string, len(qs))
+	for i, q := range qs {
+		in[i] = c.QueryPrefix + q
+	}
+	return c.embed(ctx, in)
+}

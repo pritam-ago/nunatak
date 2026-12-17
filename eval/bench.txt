@@ -1,0 +1,4 @@
+Library: 168 chunks, 225 queries (25 eval questions + 200 random chunk texts), k=5
+HNSW M=16 efConstruction=200 efSearch=64
+recall@k: 1.0000 (225/225 queries with identical top-k)
+avg query latency: brute force 86.9 µs · HNSW 89.6 µs (1.0x)

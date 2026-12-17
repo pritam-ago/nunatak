@@ -1,5 +1,7 @@
 package index
 
+import "github.com/pritam-ago/nunatak/internal/index/hnsw"
+
 // VectorSearcher finds the live chunks nearest to a query vector. Vectors
 // live in Index.Vectors; a searcher refers to them by chunk position.
 // Implementations are called with the index lock held and must not lock it.
@@ -45,11 +47,4 @@ func (b *BruteForce) Delete(int) {}
 func (b *BruteForce) Name() string { return "brute" }
 
 // Dot is the dot product of two equal-length vectors.
-func Dot(a, b []float32) float64 {
-	n := min(len(a), len(b))
-	var s float64
-	for i := 0; i < n; i++ {
-		s += float64(a[i]) * float64(b[i])
-	}
-	return s
-}
+func Dot(a, b []float32) float64 { return float64(hnsw.Dot32(a, b)) }
