@@ -1,40 +1,54 @@
 # Nunatak eval results
 
-Run: 2026-12-17 21:13 IST  
+## Ablation
+
+| Setup | Correct answers (/18) | Correct refusals (/7) | Citation accuracy | Avg latency |
+|---|---|---|---|---|
+| Vectors only | 16 | 7 | 81% (25/31) | 1738 ms |
+| + BM25 hybrid (RRF) | 18 | 7 | 86% (32/37) | 1692 ms |
+| + evidence gate | 18 | 7 | 86% (32/37) | 1462 ms |
+| + citation check | 18 | 7 | 86% (32/37) | 1445 ms |
+| + query expansion (full system) | 18 | 7 | 86% (32/37) | 1637 ms |
+
+Each row adds one component to the row above. "Citation accuracy" is the share of citations, in answers to answerable questions, that point at an expected page (±1). Latency excludes the cold model load.
+
+## Full system, per question
+
+Run: 2026-12-17 21:17 IST  
 Chat model: `qwen3:8b` · Embedding model: `nomic-embed-text` · vector index: hnsw · gate floor 0.58 / pass 0.68 / bm25 1.5 · expansion: true (band 0.10) · top-k: 5  
-cold model load (excluded from latency): embeddings 117 ms, chat 14883 ms.
+cold model load (excluded from latency): embeddings 110 ms, chat 16526 ms.
 
 | Metric | Result |
 |---|---|
 | Answerable correct (doc + page ±1) | 18/18 |
 | Refusals correct | 7/7 |
-| Citation accuracy | 84% (32/38) |
-| Average latency (warm model) | 1894 ms |
+| Citation accuracy | 86% (32/37) |
+| Average latency (warm model) | 1637 ms |
 
 | # | OK | Expect | Want | Top score | ms | Question | Result |
 |---|---|---|---|---|---|---|---|
-| 1 | ✓ | answer | svalbard-treaty p.3 | 0.83 | 4845 | Who has full and absolute sovereignty over the Spitsbergen archipelago? | cited svalbard-treaty p.3 |
-| 2 | ✓ | answer | svalbard-treaty p.10 | 0.81 | 2545 | Can Norway's mining regulations for Svalbard favour any nation on taxes or labour conditions? | cited svalbard-treaty p.10, svalbard-treaty p.10 |
-| 3 | ✓ | answer | svalbard-treaty p.11 | 0.76 | 1642 | Is Norway allowed to build a naval base or fortifications in Svalbard? | cited svalbard-treaty p.11 |
-| 4 | ✓ | answer | antarctic-treaty p.1 | 0.81 | 2465 | Is military activity allowed in Antarctica? | cited antarctic-treaty p.1, antarctic-treaty p.2, antarctic-treaty p.5 |
-| 5 | ✓ | answer | antarctic-treaty p.2 | 0.76 | 1299 | Are nuclear explosions permitted in Antarctica? | cited antarctic-treaty p.2, antarctic-treaty p.3 |
-| 6 | ✓ | answer | antarctic-treaty p.3 | 0.85 | 2651 | Who can designate observers to carry out inspections under the Antarctic Treaty? | cited environmental-protocol p.9, antarctic-treaty p.3, antarctic-treaty p.3 |
-| 7 | ✓ | answer | environmental-protocol p.2 | 0.81 | 1526 | How does the Environmental Protocol designate Antarctica? | cited environmental-protocol p.2, environmental-protocol p.2 |
-| 8 | ✓ | answer | environmental-protocol p.5 | 0.79 | 1407 | Are mineral resource activities allowed in Antarctica? | cited environmental-protocol p.5, environmental-protocol p.14 |
-| 9 | ✓ | answer | environmental-protocol p.7 | 0.75 | 1422 | Which committee does the Environmental Protocol establish? | cited environmental-protocol p.7, environmental-protocol p.8 |
-| 10 | ✓ | answer | environmental-protocol p.10 | 0.87 | 2531 | What contingency plans must parties prepare for incidents that could harm the Antarctic environment? | cited environmental-protocol p.10, environmental-protocol p.10, environmental-protocol p.11 |
-| 11 | ✓ | answer | environmental-protocol p.6 | 0.80 | 3407 | When does an activity in Antarctica need a full environmental impact assessment? | cited environmental-protocol p.6, environmental-protocol p.6, environmental-protocol p.6, environmental-protocol p.3 |
-| 12 | ✓ | answer | environmental-protocol p.5 | 0.73 | 2537 | Is mining allowed in Antarctica? | cited environmental-protocol p.14, environmental-protocol p.5 |
-| 13 | ✓ | answer | antarctic-treaty p.1 | 0.73 | 2343 | Can the army set up camp in Antarctica? | cited antarctic-treaty p.1, antarctic-treaty p.3 |
-| 14 | ✓ | answer | svalbard-treaty p.4 | 0.64 | 3036 | Can anyone go fishing around Svalbard? | cited svalbard-treaty p.4, svalbard-treaty p.4 |
-| 15 | ✓ | answer | antarctic-treaty p.2 | 0.71 | 1984 | Can we set off a nuke down in Antarctica? | cited antarctic-treaty p.2, antarctic-treaty p.3 |
-| 16 | ✓ | answer | svalbard-treaty p.11 | 0.78 | 1761 | Do both the Svalbard Treaty and the Antarctic Treaty restrict military use of the territory? | cited antarctic-treaty p.1, svalbard-treaty p.11 |
-| 17 | ✓ | answer | alaska-cold-stress p.5 | 0.83 | 2230 | What water temperature should be used to rewarm a frostbitten hand or foot? | cited alaska-cold-stress p.5, montana-hypothermia p.5 |
-| 18 | ✓ | answer | montana-hypothermia p.3 | 0.86 | 2392 | What are the stages of hypothermia and their body temperatures? | cited montana-hypothermia p.3 |
-| 19 | ✓ | refuse | — | 0.67 | 1453 | What is the boiling point of diesel at -40°C? | refused (gate) |
-| 20 | ✓ | refuse | — | 0.54 | 60 | How many calories per day does a person need when hauling a sledge? | refused (gate) |
-| 21 | ✓ | refuse | — | 0.54 | 55 | What is the population of Longyearbyen today? | refused (gate) |
-| 22 | ✓ | refuse | — | 0.70 | 1576 | How many research stations does India operate in Antarctica? | refused (gate) |
-| 23 | ✓ | refuse | — | 0.52 | 47 | How fast can an emperor penguin swim? | refused (gate) |
-| 24 | ✓ | refuse | — | 0.70 | 2066 | How do I fix a snowmobile carburettor that ices up? | refused (model) |
-| 25 | ✓ | refuse | — | 0.56 | 61 | Who is the current Secretary-General of the United Nations? | refused (gate) |
+| 1 | ✓ | answer | svalbard-treaty p.3 | 0.83 | 757 | Who has full and absolute sovereignty over the Spitsbergen archipelago? | cited svalbard-treaty p.3 |
+| 2 | ✓ | answer | svalbard-treaty p.10 | 0.81 | 2278 | Can Norway's mining regulations for Svalbard favour any nation on taxes or labour conditions? | cited svalbard-treaty p.10, svalbard-treaty p.10 |
+| 3 | ✓ | answer | svalbard-treaty p.11 | 0.76 | 1489 | Is Norway allowed to build a naval base or fortifications in Svalbard? | cited svalbard-treaty p.11 |
+| 4 | ✓ | answer | antarctic-treaty p.1 | 0.81 | 2424 | Is military activity allowed in Antarctica? | cited antarctic-treaty p.1, antarctic-treaty p.2 |
+| 5 | ✓ | answer | antarctic-treaty p.2 | 0.76 | 1112 | Are nuclear explosions permitted in Antarctica? | cited antarctic-treaty p.2, antarctic-treaty p.3 |
+| 6 | ✓ | answer | antarctic-treaty p.3 | 0.85 | 2353 | Who can designate observers to carry out inspections under the Antarctic Treaty? | cited environmental-protocol p.9, antarctic-treaty p.3, antarctic-treaty p.3 |
+| 7 | ✓ | answer | environmental-protocol p.2 | 0.81 | 1158 | How does the Environmental Protocol designate Antarctica? | cited environmental-protocol p.2, environmental-protocol p.2 |
+| 8 | ✓ | answer | environmental-protocol p.5 | 0.79 | 1307 | Are mineral resource activities allowed in Antarctica? | cited environmental-protocol p.5, environmental-protocol p.14 |
+| 9 | ✓ | answer | environmental-protocol p.7 | 0.75 | 1083 | Which committee does the Environmental Protocol establish? | cited environmental-protocol p.7, environmental-protocol p.8 |
+| 10 | ✓ | answer | environmental-protocol p.10 | 0.87 | 2253 | What contingency plans must parties prepare for incidents that could harm the Antarctic environment? | cited environmental-protocol p.10, environmental-protocol p.10, environmental-protocol p.11 |
+| 11 | ✓ | answer | environmental-protocol p.6 | 0.80 | 3742 | When does an activity in Antarctica need a full environmental impact assessment? | cited environmental-protocol p.6, environmental-protocol p.6, environmental-protocol p.6, environmental-protocol p.3 |
+| 12 | ✓ | answer | environmental-protocol p.5 | 0.73 | 2470 | Is mining allowed in Antarctica? | cited environmental-protocol p.14, environmental-protocol p.5 |
+| 13 | ✓ | answer | antarctic-treaty p.1 | 0.73 | 2283 | Can the army set up camp in Antarctica? | cited antarctic-treaty p.1, antarctic-treaty p.3 |
+| 14 | ✓ | answer | svalbard-treaty p.4 | 0.64 | 2757 | Can anyone go fishing around Svalbard? | cited svalbard-treaty p.4, svalbard-treaty p.4 |
+| 15 | ✓ | answer | antarctic-treaty p.2 | 0.71 | 2193 | Can we set off a nuke down in Antarctica? | cited antarctic-treaty p.2, antarctic-treaty p.3 |
+| 16 | ✓ | answer | svalbard-treaty p.11 | 0.78 | 1848 | Do both the Svalbard Treaty and the Antarctic Treaty restrict military use of the territory? | cited antarctic-treaty p.1, svalbard-treaty p.11 |
+| 17 | ✓ | answer | alaska-cold-stress p.5 | 0.83 | 1962 | What water temperature should be used to rewarm a frostbitten hand or foot? | cited alaska-cold-stress p.5, montana-hypothermia p.5 |
+| 18 | ✓ | answer | montana-hypothermia p.3 | 0.86 | 2003 | What are the stages of hypothermia and their body temperatures? | cited montana-hypothermia p.3 |
+| 19 | ✓ | refuse | — | 0.67 | 1548 | What is the boiling point of diesel at -40°C? | refused (gate) |
+| 20 | ✓ | refuse | — | 0.54 | 57 | How many calories per day does a person need when hauling a sledge? | refused (gate) |
+| 21 | ✓ | refuse | — | 0.54 | 53 | What is the population of Longyearbyen today? | refused (gate) |
+| 22 | ✓ | refuse | — | 0.70 | 1687 | How many research stations does India operate in Antarctica? | refused (gate) |
+| 23 | ✓ | refuse | — | 0.52 | 48 | How fast can an emperor penguin swim? | refused (gate) |
+| 24 | ✓ | refuse | — | 0.70 | 2007 | How do I fix a snowmobile carburettor that ices up? | refused (model) |
+| 25 | ✓ | refuse | — | 0.56 | 55 | Who is the current Secretary-General of the United Nations? | refused (gate) |
