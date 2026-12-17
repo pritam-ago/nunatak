@@ -104,11 +104,6 @@ func (e *Engine) Ask(ctx context.Context, question string) (Response, error) {
 		return refuse(ReasonGate), nil
 	}
 
-	if resp.Safety {
-		top := ret.Results[0].Chunk
-		resp.SafetyPassage = &Citation{Tag: Tag(1), Doc: top.Doc, Page: top.Page, Text: top.Text}
-	}
-
 	raw, err := e.LLM.Chat(ctx, SystemPrompt, BuildUserPrompt(question, ret.Results))
 	if err != nil {
 		return Response{}, fmt.Errorf("generate answer: %w", err)
@@ -126,6 +121,13 @@ func (e *Engine) Ask(ctx context.Context, question string) (Response, error) {
 
 	resp.Answer = raw
 	resp.Citations = MapCitations(check.Cited, ret.Results)
+	// Safety mode quotes the top passage word for word, but only once the
+	// answer has passed the checks: a refused question has no relevant
+	// passage, and showing an unrelated one as "emergency steps" would mislead.
+	if resp.Safety {
+		top := ret.Results[0].Chunk
+		resp.SafetyPassage = &Citation{Tag: Tag(1), Doc: top.Doc, Page: top.Page, Text: top.Text}
+	}
 	return finish(), nil
 }
 

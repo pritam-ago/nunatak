@@ -166,3 +166,13 @@ func TestEngineSafetyPassage(t *testing.T) {
 		t.Fatalf("safety passage missing: %+v", r)
 	}
 }
+
+func TestEngineSafetyRefusedShowsNoPassage(t *testing.T) {
+	for _, reply := range []string{"Not in the library.", "Warm slowly."} {
+		e, _ := engine(0.8, reply)
+		r, _ := e.Ask(context.Background(), "How do I treat frostbite?")
+		if !r.Safety || !r.Refused || r.SafetyPassage != nil {
+			t.Fatalf("reply %q: refused safety answer must not show a passage: %+v", reply, r)
+		}
+	}
+}
