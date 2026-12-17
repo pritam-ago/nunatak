@@ -235,3 +235,25 @@ func TestSynonyms(t *testing.T) {
 		t.Fatalf("synonym search: %+v", hits)
 	}
 }
+
+func TestKeepLeaders(t *testing.T) {
+	vec := []Hit{{Index: 1}, {Index: 2}, {Index: 3}, {Index: 4}}
+	bm := []Hit{{Index: 9}, {Index: 2}, {Index: 3}, {Index: 4}}
+	fused := RRF(60, vec, bm) // 9 is BM25 #1 but ranks last after fusion
+	got := keepLeaders(fused, [][]Hit{vec, bm}, 3)
+	var ids []int
+	for _, f := range got {
+		ids = append(ids, f.Index)
+	}
+	if !reflect.DeepEqual(ids, []int{2, 1, 9}) {
+		t.Fatalf("leaders not kept: %v (fused %+v)", ids, fused)
+	}
+	found1, found9 := false, false
+	for _, id := range ids {
+		found1 = found1 || id == 1
+		found9 = found9 || id == 9
+	}
+	if !found1 || !found9 {
+		t.Fatalf("both list leaders must be kept: %v", ids)
+	}
+}

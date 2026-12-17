@@ -1,5 +1,6 @@
 # Built index and runtime data
-data/
+data/*
+!data/synonyms.json
 
 # Binaries
 /nunatak

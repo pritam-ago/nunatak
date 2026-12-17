@@ -122,7 +122,7 @@ func (e *Engine) Retrieve(ctx context.Context, question string) (index.Retrieval
 	if err != nil {
 		return ret, dec, nil, err
 	}
-	dec2 := e.Gate.Decide(ret2.Signals)
+	dec2 := e.Gate.DecideExpanded(ret2.Signals)
 	e.logf("expand: re-gate pass=%v (%s)", dec2.Pass, dec2.Rule)
 	return ret2, dec2, rewrites, nil
 }

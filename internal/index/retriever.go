@@ -98,10 +98,7 @@ func (h *Hybrid) Retrieve(ctx context.Context, q Query) (Retrieval, error) {
 		sig = sig.merge(s, i == 0)
 	}
 
-	fused := RRF(h.RRFK, lists...)
-	if len(fused) > k {
-		fused = fused[:k]
-	}
+	fused := keepLeaders(RRF(h.RRFK, lists...), lists, k)
 	out := Retrieval{Signals: sig, TopCosine: sig.TopCosine, Results: make([]Result, len(fused))}
 	for i, f := range fused {
 		best := -1.0
@@ -119,6 +116,47 @@ func (h *Hybrid) Retrieve(ctx context.Context, q Query) (Retrieval, error) {
 		}
 	}
 	return out, nil
+}
+
+// keepLeaders returns the top k fused hits, but guarantees that the #1 hit
+// of every input list is included. RRF rewards chunks that appear in both
+// lists, so a chunk that is the clear winner of one method but missing from
+// the other (e.g. BM25 #1 for an exact term the embedding misses) can fall
+// below chunks that are mediocre in both. The result stays in fused order.
+func keepLeaders(fused []Fused, lists [][]Hit, k int) []Fused {
+	if len(fused) <= k {
+		return fused
+	}
+	leader := map[int]bool{}
+	for _, l := range lists {
+		if len(l) > 0 {
+			leader[l[0].Index] = true
+		}
+	}
+	keep := make([]bool, len(fused))
+	n := 0
+	for i, f := range fused {
+		if leader[f.Index] && n < k {
+			keep[i] = true
+			n++
+		}
+	}
+	for i := range fused {
+		if n == k {
+			break
+		}
+		if !keep[i] {
+			keep[i] = true
+			n++
+		}
+	}
+	out := make([]Fused, 0, k)
+	for i, f := range fused {
+		if keep[i] {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 // ranksFor reports the best rank of a fused hit among the vector lists and

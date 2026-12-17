@@ -45,7 +45,7 @@ func (c *Client) Chat(ctx context.Context, system, user string) (string, error) 
 		"stream":   false,
 		"think":    false,
 		"messages": []message{{Role: "system", Content: system}, {Role: "user", Content: user}},
-		"options":  map[string]any{"temperature": 0},
+		"options":  map[string]any{"temperature": 0, "seed": 42},
 	}
 	if c.KeepAlive != "" {
 		req["keep_alive"] = c.KeepAlive

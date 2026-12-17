@@ -45,6 +45,12 @@ func (f *fakeExpander) Rewrite(context.Context, string) ([]string, error) {
 
 var testGate = Gate{Floor: 0.60, Pass: 0.70, MinBM25: 1.0}
 
+func retAgree(cos float64) index.Retrieval {
+	r := ret(cos)
+	r.Signals.Agree, r.Signals.BM25Norm = true, 2
+	return r
+}
+
 func ret(cos float64) index.Retrieval {
 	return index.Retrieval{Results: results(), Signals: index.Signals{TopCosine: cos}, TopCosine: cos}
 }
@@ -152,7 +158,7 @@ func TestExpansionOnlyWhenBorderline(t *testing.T) {
 		calls int
 	}{{0.65, 1}, {0.40, 0}, {0.80, 0}} {
 		x := &fakeExpander{}
-		fr := &fakeRetriever{r: ret(c.cos), expanded: ret(0.75)}
+		fr := &fakeRetriever{r: ret(c.cos), expanded: retAgree(0.75)}
 		e := &Engine{Retriever: fr, LLM: &fakeLLM{reply: "Yes [S1]."}, Gate: testGate, Expander: x, ExpandBand: 0.10}
 		r, _ := e.Ask(context.Background(), "Is mining allowed?")
 		if x.calls != c.calls {
@@ -205,5 +211,17 @@ func TestSafetyPassageMustPassGate(t *testing.T) {
 	r, _ = e.Ask(context.Background(), "avalanche beacon search")
 	if r.SafetyPassage != nil || r.SafetyNote != NoProcedureNote {
 		t.Fatalf("no-docs case: %+v", r)
+	}
+}
+
+func TestExpandedQueryNeedsLexicalAgreement(t *testing.T) {
+	// Rewrites raise cosine above Pass but the lists disagree: refuse.
+	x := &fakeExpander{}
+	l := &fakeLLM{reply: "x [S1]."}
+	fr := &fakeRetriever{r: ret(0.66), expanded: ret(0.75)}
+	e := &Engine{Retriever: fr, LLM: l, Gate: testGate, Expander: x, ExpandBand: 0.10}
+	r, _ := e.Ask(context.Background(), "How many stations does India run?")
+	if !r.Refused || r.RefusalReason != ReasonGate || l.calls != 0 || x.calls != 1 || !strings.Contains(r.Gate.Rule, "disagree") {
+		t.Fatalf("inflated expanded cosine passed: %+v (llm calls %d)", r, l.calls)
 	}
 }
