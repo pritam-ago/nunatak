@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nunatak · Polar Librarian</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 27 L12 9 L17 17 L21 12 L30 27 Z"/></svg>
+      <div>
+        <h1>Nunatak</h1>
+        <p class="tag">Offline answers from the field library, with page citations</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge offline" title="Nunatak makes no internet calls. It talks only to Ollama on this machine.">Offline ✓</span>
+      <span class="badge" id="health">Checking…</span>
+    </div>
+  </header>
+
+  <main>
+    <form id="ask-form" class="ask" autocomplete="off">
+      <label for="q" class="sr-only">Question</label>
+      <textarea id="q" rows="2" maxlength="1000" placeholder="Ask the library… e.g. Can military bases be built in Antarctica?" required></textarea>
+      <button type="submit" id="ask-btn">Ask</button>
+    </form>
+    <div class="examples" id="examples" aria-label="Example questions"></div>
+
+    <section id="result" hidden>
+      <div id="safety" class="safety" hidden>
+        <h2>Emergency steps from the manual</h2>
+        <p class="safety-src" id="safety-src"></p>
+        <blockquote id="safety-text"></blockquote>
+      </div>
+
+      <article id="answer" class="answer">
+        <p id="answer-text"></p>
+        <div id="chips" class="chips"></div>
+      </article>
+
+      <p class="meta" id="meta"></p>
+    </section>
+
+    <p id="error" class="error" hidden></p>
+
+    <dialog id="passage">
+      <form method="dialog">
+        <header>
+          <span class="chip static" id="p-tag"></span>
+          <strong id="p-doc"></strong>
+          <span id="p-page"></span>
+          <button class="close" aria-label="Close">×</button>
+        </header>
+        <blockquote id="p-text"></blockquote>
+      </form>
+    </dialog>
+  </main>
+
+  <footer>Answers come only from the PDFs in the library. If the library does not cover a question, Nunatak says so instead of guessing.</footer>
+  <script src="app.js"></script>
+</body>
+</html>

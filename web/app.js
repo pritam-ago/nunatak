@@ -1,0 +1,156 @@
+// Nunatak UI. Plain JS, no dependencies, no network calls beyond this server.
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const form = $("ask-form");
+  const q = $("q");
+  const btn = $("ask-btn");
+
+  const EXAMPLES = [
+    "Can military bases be built in Antarctica?",
+    "Who has sovereignty over Svalbard?",
+    "Is mining allowed in Antarctica?",
+    "How do I treat frostbite?",
+    "What is the boiling point of diesel at -40°C?",
+  ];
+
+  const REASONS = {
+    gate: "No passage in the library is close enough to this question.",
+    model: "The model found no answer in the retrieved passages.",
+    citation_check: "The draft answer was rejected because it did not cite the library correctly.",
+    empty_library: "The library is empty. Run `nunatak ingest` first.",
+  };
+
+  // --- health badge ---
+  async function loadHealth() {
+    const el = $("health");
+    try {
+      const r = await fetch("api/health");
+      const h = await r.json();
+      const ready = h.ollama && h.ollama.reachable && h.models_ready.chat && h.models_ready.embed;
+      el.textContent = ready
+        ? `${h.chat_model} · ${h.chunks} passages · ${h.documents.length} docs`
+        : (h.ollama && h.ollama.reachable ? "Model missing: see server log" : "Ollama not running");
+      el.className = "badge " + (ready ? "ok" : "bad");
+      el.title = ready ? `Embeddings: ${h.embed_model}. Documents: ${h.documents.join(", ")}` : (h.ollama.error || "");
+    } catch (e) {
+      el.textContent = "Server unreachable";
+      el.className = "badge bad";
+    }
+  }
+
+  // --- examples ---
+  for (const ex of EXAMPLES) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = ex;
+    b.addEventListener("click", () => { q.value = ex; ask(); });
+    $("examples").appendChild(b);
+  }
+
+  // --- passage dialog ---
+  let current = { byTag: {} };
+  function openPassage(tag) {
+    const c = current.byTag[tag];
+    if (!c) return;
+    $("p-tag").textContent = c.tag;
+    $("p-doc").textContent = c.doc;
+    $("p-page").textContent = "page " + c.page;
+    $("p-text").textContent = c.text;
+    $("passage").showModal();
+  }
+
+  function chip(c, inline) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (inline ? " inline" : "");
+    b.textContent = inline ? c.tag : `${c.tag} · ${c.doc}, p.${c.page}`;
+    b.title = `${c.doc}, page ${c.page}`;
+    b.addEventListener("click", () => openPassage(c.tag));
+    return b;
+  }
+
+  // Render answer text, turning [S1] / [S1, S2] into clickable chips.
+  function renderAnswer(el, text, byTag) {
+    el.textContent = "";
+    const re = /\[\s*S\d+(?:\s*(?:[,;&-]|and)\s*(?:and\s+)?S?\d+)*\s*\]/g;
+    let last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      el.appendChild(document.createTextNode(text.slice(last, m.index)));
+      for (const n of m[0].match(/\d+/g)) {
+        const c = byTag["S" + n];
+        if (c) el.appendChild(chip(c, true));
+      }
+      last = m.index + m[0].length;
+    }
+    el.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  function show(res) {
+    current.byTag = {};
+    for (const c of res.citations) current.byTag[c.tag] = c;
+
+    const safety = $("safety");
+    if (res.safety && res.safety_passage) {
+      const p = res.safety_passage;
+      $("safety-src").textContent = `Word for word from ${p.doc}, page ${p.page}`;
+      $("safety-text").textContent = p.text;
+      safety.hidden = false;
+    } else {
+      safety.hidden = true;
+    }
+
+    const answer = $("answer");
+    const text = $("answer-text");
+    answer.classList.toggle("refused", res.refused);
+    if (res.refused) {
+      text.textContent = res.answer;
+      const why = document.createElement("span");
+      why.className = "why";
+      why.textContent = REASONS[res.refusal_reason] || "";
+      text.appendChild(why);
+    } else {
+      renderAnswer(text, res.answer, current.byTag);
+    }
+
+    const chips = $("chips");
+    chips.textContent = "";
+    for (const c of res.citations) chips.appendChild(chip(c, false));
+
+    const secs = (res.latency_ms / 1000).toFixed(1);
+    $("meta").textContent = `${secs} s · best match ${res.top_score.toFixed(2)}` + (res.safety ? " · safety mode" : "");
+    $("result").hidden = false;
+  }
+
+  async function ask() {
+    const question = q.value.trim();
+    if (!question) return;
+    btn.disabled = true;
+    btn.textContent = "Searching…";
+    $("error").hidden = true;
+    try {
+      const r = await fetch("api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`);
+      show(body);
+    } catch (e) {
+      $("error").textContent = e.message;
+      $("error").hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Ask";
+    }
+  }
+
+  form.addEventListener("submit", (e) => { e.preventDefault(); ask(); });
+  q.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); }
+  });
+
+  loadHealth();
+})();

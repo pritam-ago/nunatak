@@ -1,0 +1,201 @@
+// Package eval scores the answer engine against a file of questions with
+// known answers (doc + page) or known refusals.
+package eval
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+	"text/tabwriter"
+	"time"
+
+	"github.com/pritam-ago/nunatak/internal/answer"
+)
+
+// PageTolerance is how far a cited page may be from the expected page.
+const PageTolerance = 1
+
+// Question is one eval case.
+type Question struct {
+	Q      string `json:"q"`
+	Expect string `json:"expect"` // "answer" or "refuse"
+	Doc    string `json:"doc,omitempty"`
+	Page   int    `json:"page,omitempty"`
+}
+
+// Asker answers a question; *answer.Engine implements it.
+type Asker interface {
+	Ask(ctx context.Context, question string) (answer.Response, error)
+}
+
+// Outcome is the result of one case.
+type Outcome struct {
+	Question
+	Resp    answer.Response
+	Err     error
+	Correct bool
+	Detail  string
+}
+
+// Report summarises a run.
+type Report struct {
+	When              time.Time
+	Outcomes          []Outcome
+	Answerable        int
+	AnswerableCorrect int
+	Refuse            int
+	RefuseCorrect     int
+	AvgLatencyMS      float64
+}
+
+// Load reads and validates a questions file.
+func Load(path string) ([]Question, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var qs []Question
+	if err := json.Unmarshal(data, &qs); err != nil {
+		return nil, fmt.Errorf("parse %s: %w", path, err)
+	}
+	for i, q := range qs {
+		switch {
+		case strings.TrimSpace(q.Q) == "":
+			return nil, fmt.Errorf("%s: question %d has no \"q\"", path, i+1)
+		case q.Expect == "answer" && (q.Doc == "" || q.Page < 1):
+			return nil, fmt.Errorf("%s: question %d expects an answer but has no doc/page", path, i+1)
+		case q.Expect != "answer" && q.Expect != "refuse":
+			return nil, fmt.Errorf("%s: question %d: expect must be \"answer\" or \"refuse\"", path, i+1)
+		}
+	}
+	return qs, nil
+}
+
+// Score judges one response against its question.
+func Score(q Question, r answer.Response) (bool, string) {
+	if q.Expect == "refuse" {
+		if r.Refused {
+			return true, "refused (" + r.RefusalReason + ")"
+		}
+		return false, "answered instead of refusing"
+	}
+	if r.Refused {
+		return false, "refused (" + r.RefusalReason + ")"
+	}
+	var cited []string
+	for _, c := range r.Citations {
+		cited = append(cited, fmt.Sprintf("%s p.%d", c.Doc, c.Page))
+		if strings.EqualFold(c.Doc, q.Doc) && abs(c.Page-q.Page) <= PageTolerance {
+			return true, "cited " + fmt.Sprintf("%s p.%d", c.Doc, c.Page)
+		}
+	}
+	return false, "cited " + strings.Join(cited, ", ")
+}
+
+// Run asks every question in order.
+func Run(ctx context.Context, a Asker, qs []Question, progress func(i int, o Outcome)) Report {
+	rep := Report{When: time.Now()}
+	var total int64
+	var timed int
+	for i, q := range qs {
+		o := Outcome{Question: q}
+		o.Resp, o.Err = a.Ask(ctx, q.Q)
+		if o.Err != nil {
+			o.Detail = "error: " + o.Err.Error()
+		} else {
+			o.Correct, o.Detail = Score(q, o.Resp)
+			total += o.Resp.LatencyMS
+			timed++
+		}
+		if q.Expect == "answer" {
+			rep.Answerable++
+			if o.Correct {
+				rep.AnswerableCorrect++
+			}
+		} else {
+			rep.Refuse++
+			if o.Correct {
+				rep.RefuseCorrect++
+			}
+		}
+		rep.Outcomes = append(rep.Outcomes, o)
+		if progress != nil {
+			progress(i, o)
+		}
+	}
+	if timed > 0 {
+		rep.AvgLatencyMS = float64(total) / float64(timed)
+	}
+	return rep
+}
+
+// Table renders the per-question results and the summary as plain text.
+func (r Report) Table() string {
+	var b strings.Builder
+	tw := tabwriter.NewWriter(&b, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(tw, "#\tOK\tEXPECT\tWANT\tSCORE\tMS\tQUESTION\tRESULT")
+	for i, o := range r.Outcomes {
+		fmt.Fprintf(tw, "%d\t%s\t%s\t%s\t%.2f\t%d\t%s\t%s\n", i+1, mark(o.Correct), o.Expect, want(o.Question),
+			o.Resp.TopScore, o.Resp.LatencyMS, trunc(o.Q, 48), o.Detail)
+	}
+	tw.Flush()
+	b.WriteString("\n")
+	b.WriteString(r.Summary())
+	return b.String()
+}
+
+// Summary is the three headline numbers.
+func (r Report) Summary() string {
+	return fmt.Sprintf("Answerable correct: %d/%d (cited doc+page within ±%d)\nRefusals correct:   %d/%d\nAverage latency:    %.0f ms\n",
+		r.AnswerableCorrect, r.Answerable, PageTolerance, r.RefuseCorrect, r.Refuse, r.AvgLatencyMS)
+}
+
+// Markdown renders the report for eval/results.md.
+func (r Report) Markdown(meta string) string {
+	var b strings.Builder
+	b.WriteString("# Nunatak eval results\n\n")
+	fmt.Fprintf(&b, "Run: %s  \n%s\n\n", r.When.Format("2006-01-02 15:04 MST"), meta)
+	b.WriteString("| Metric | Result |\n|---|---|\n")
+	fmt.Fprintf(&b, "| Answerable correct (doc + page ±%d) | %d/%d |\n", PageTolerance, r.AnswerableCorrect, r.Answerable)
+	fmt.Fprintf(&b, "| Refusals correct | %d/%d |\n", r.RefuseCorrect, r.Refuse)
+	fmt.Fprintf(&b, "| Average latency | %.0f ms |\n\n", r.AvgLatencyMS)
+	b.WriteString("| # | OK | Expect | Want | Top score | ms | Question | Result |\n|---|---|---|---|---|---|---|---|\n")
+	for i, o := range r.Outcomes {
+		fmt.Fprintf(&b, "| %d | %s | %s | %s | %.2f | %d | %s | %s |\n", i+1, mark(o.Correct), o.Expect, want(o.Question),
+			o.Resp.TopScore, o.Resp.LatencyMS, mdEscape(o.Q), mdEscape(o.Detail))
+	}
+	return b.String()
+}
+
+func want(q Question) string {
+	if q.Expect == "answer" {
+		return fmt.Sprintf("%s p.%d", q.Doc, q.Page)
+	}
+	return "—"
+}
+
+func mark(ok bool) string {
+	if ok {
+		return "✓"
+	}
+	return "✗"
+}
+
+func trunc(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n-1]) + "…"
+}
+
+func mdEscape(s string) string { return strings.ReplaceAll(s, "|", `\|`) }
+
+func abs(x int) int {
+	if x < 0 {
+		return -x
+	}
+	return x
+}
