@@ -4,7 +4,8 @@ package web
 
 import "embed"
 
-// FS holds index.html, app.js and style.css.
+// FS holds the page, styles, scripts, fonts and suggested questions.
+// DESIGN.md is documentation and is not served.
 //
-//go:embed index.html app.js style.css
+//go:embed index.html suggestions.json css js fonts
 var FS embed.FS

@@ -63,11 +63,33 @@ func TestHealthAndUI(t *testing.T) {
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
 	body := rec.Body.String()
-	if rec.Code != 200 || !strings.Contains(body, "Offline ✓") {
+	if rec.Code != 200 || !strings.Contains(body, "OFFLINE") || !strings.Contains(body, `type="module" src="js/main.js"`) {
 		t.Fatalf("index: %d", rec.Code)
 	}
-	if regexp.MustCompile(`(?i)(src|href)\s*=\s*"https?://|url\(\s*["']?https?://`).MatchString(body) {
-		t.Fatal("UI references an external URL")
+	// Every asset is served from the binary, and none references the network.
+	external := regexp.MustCompile(`(?i)(src|href)\s*=\s*"https?://|url\(\s*["']?https?://|(fetch|import)\s*\(?\s*["']https?://|from\s+["']https?://`)
+	if external.MatchString(body) {
+		t.Fatal("index.html references an external URL")
+	}
+	for path, ctype := range map[string]string{
+		"/css/app.css": "text/css", "/js/main.js": "javascript", "/js/ask.js": "javascript",
+		"/fonts/Inter-Variable.woff2": "font/woff2", "/fonts/JetBrainsMono-Variable.woff2": "font/woff2",
+		"/suggestions.json": "application/json",
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		if rec.Code != 200 || !strings.Contains(rec.Header().Get("Content-Type"), ctype) {
+			t.Errorf("%s: %d %q", path, rec.Code, rec.Header().Get("Content-Type"))
+		}
+		if external.MatchString(rec.Body.String()) {
+			t.Errorf("%s references an external URL", path)
+		}
+	}
+	if rec := httptest.NewRecorder(); true {
+		h.ServeHTTP(rec, httptest.NewRequest("GET", "/DESIGN.md", nil))
+		if rec.Code == 200 {
+			t.Error("DESIGN.md should not be served")
+		}
 	}
 }
 

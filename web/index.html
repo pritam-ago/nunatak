@@ -1,84 +1,194 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nunatak · Polar Librarian</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23011E12%27/%3E%3Cpath d=%27M2 27 L12 9 L17 17 L21 12 L30 27 Z%27 fill=%27%23FFC440%27/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230A0F14%27/%3E%3Cpath d=%27M5 25 L13 10 L17 17 L20 13 L27 25 Z%27 fill=%27none%27 stroke=%27%237CCFE6%27 stroke-width=%272%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/JetBrainsMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 27 L12 9 L17 17 L21 12 L30 27 Z"/></svg>
-      <div>
-        <h1>Nunatak</h1>
-        <p class="tag">Offline answers from the field library, with page citations</p>
-      </div>
-    </div>
-    <div class="badges">
-      <span class="badge offline" title="Nunatak makes no internet calls. It talks only to Ollama on this machine.">Offline ✓</span>
-      <span class="badge" id="health">Checking…</span>
+  <svg id="topo" aria-hidden="true" focusable="false"></svg>
+
+  <header class="statusbar">
+    <a class="brand" href="#/ask" aria-label="Nunatak home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 L9 6 L13 13 L16 9 L22 20 Z"/><path d="M7.4 9.2 L9 6 L10.6 9.2"/></svg>
+      NUNATAK
+    </a>
+    <nav class="nav" aria-label="Views">
+      <a href="#/ask" data-view="ask">Ask</a>
+      <a href="#/library" data-view="library">Library</a>
+      <a href="#/insights" data-view="insights">Insights</a>
+    </nav>
+    <div class="pills">
+      <span class="pill ok" id="pill-offline" title="No internet calls. Nunatak talks only to Ollama on this machine."><span class="dot"></span>OFFLINE</span>
+      <span class="pill" id="pill-model">model …</span>
+      <span class="pill" id="pill-lib">…</span>
+      <span class="pill hide-md" id="pill-sync" hidden></span>
+      <button class="pill icon-btn" id="drawer-btn" type="button" aria-controls="drawer" aria-expanded="false">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h7l3 3V13.5H3z M10 2.5V5.5h3 M5.5 8.5h5 M5.5 11h5"/></svg>Docs
+      </button>
+      <button class="pill icon-btn" id="theme-btn" type="button" aria-label="Switch to whiteout theme">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2 M8 13v2 M1 8h2 M13 8h2 M3 3l1.4 1.4 M11.6 11.6L13 13 M3 13l1.4-1.4 M11.6 4.4L13 3"/></svg>
+        <span id="theme-label">Whiteout</span>
+      </button>
     </div>
   </header>
+  <div class="banner" id="banner" role="alert" hidden></div>
 
-  <div id="banner" class="banner" role="alert" hidden></div>
-
-  <main>
-    <form id="ask-form" class="ask" autocomplete="off">
-      <label for="q" class="sr-only">Question</label>
-      <textarea id="q" rows="2" maxlength="1000" placeholder="Ask the library… e.g. Can military bases be built in Antarctica?" required></textarea>
-      <button type="submit" id="ask-btn">Ask</button>
-    </form>
-    <p class="hint">Press <kbd>Enter</kbd> to ask, <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line, <kbd>/</kbd> to jump here.</p>
-    <div class="examples" id="examples" aria-label="Example questions"></div>
-
-    <section id="result" hidden>
-      <div id="safety" class="safety" hidden>
-        <h2>Emergency steps from the manual</h2>
-        <p class="safety-src" id="safety-src"></p>
-        <blockquote id="safety-text"></blockquote>
+  <div class="shell">
+    <aside class="rail" id="rail" aria-label="This session's questions">
+      <div class="rail-head">
+        <h2>Session</h2>
+        <button class="rail-toggle" id="rail-toggle" type="button" aria-label="Collapse history" aria-expanded="true">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13"/></svg>
+        </button>
       </div>
+      <div class="rail-body">
+        <p class="rail-note">Questions stay in this browser tab only. Nothing is saved.</p>
+        <ol class="history" id="history"></ol>
+      </div>
+    </aside>
 
-      <article id="answer" class="answer">
-        <p id="answer-text"></p>
-        <p id="rewrites" class="rewrites" hidden></p>
-        <div id="chips" class="chips"></div>
-      </article>
+    <main id="main">
+      <!-- ASK -->
+      <section class="view" id="view-ask" aria-labelledby="ask-label">
+        <h1 class="sr-only" id="ask-label">Ask the library</h1>
+        <div class="query">
+          <form class="cmd" id="ask-form" autocomplete="off">
+            <span class="prompt" aria-hidden="true">›</span>
+            <label class="sr-only" for="q">Question</label>
+            <input id="q" name="q" type="text" maxlength="1000" placeholder="Ask the library…" spellcheck="false">
+            <button class="submit" id="ask-btn" type="submit">ASK <kbd>↵</kbd></button>
+          </form>
+          <p class="keys"><span><kbd>/</kbd> focus</span><span><kbd>Enter</kbd> ask</span><span><kbd>Esc</kbd> clear</span></p>
+          <div class="suggestions" id="suggestions" aria-label="Suggested questions"></div>
 
-      <p class="meta" id="meta"></p>
-    </section>
+          <div class="meter" id="meter" aria-label="Evidence meter">
+            <div class="meter-head">
+              <span>EVIDENCE <span class="val" id="meter-val">—</span></span>
+              <span id="meter-gate">gate —</span>
+            </div>
+            <div class="gauge" id="gauge" role="img" aria-label="No question yet">
+              <span class="scale" style="left:0">0.40</span>
+              <span class="scale" style="right:0">1.00</span>
+              <div class="zone low" id="zone-low"></div>
+              <div class="zone band" id="zone-band"></div>
+              <div class="zone high" id="zone-high"></div>
+              <div class="tick" id="tick-floor"><span>floor</span></div>
+              <div class="tick pass" id="tick-pass"><span>gate</span></div>
+              <div class="marker" id="marker"></div>
+            </div>
+          </div>
+          <ol class="trace" id="trace" aria-label="Pipeline trace"></ol>
+          <p class="loading-note" id="loading-note" hidden>Loading the model into memory (first question only, can take up to a minute)…</p>
+        </div>
 
-    <p id="error" class="error" hidden></p>
+        <div id="live" aria-live="polite">
+          <p class="error" id="error" hidden></p>
 
-    <dialog id="passage">
-      <form method="dialog">
-        <header>
-          <span class="chip static" id="p-tag"></span>
-          <strong id="p-doc"></strong>
-          <span id="p-page"></span>
-          <button class="close" aria-label="Close">×</button>
-        </header>
-        <blockquote id="p-text"></blockquote>
-        <p id="p-note" class="p-note"></p>
-      </form>
-    </dialog>
-  </main>
+          <section class="safety" id="safety" hidden aria-labelledby="safety-title">
+            <div class="safety-head"><span id="safety-title">EMERGENCY STEPS</span><span class="src" id="safety-src"></span></div>
+            <p class="safety-text" id="safety-text"></p>
+            <div class="safety-foot" id="safety-foot"></div>
+          </section>
 
-  <section class="sync" id="sync" aria-label="Library sync">
-    <div>
-      <strong>Library</strong>
-      <span id="sync-docs">…</span>
-      <span class="sep">·</span>
-      <span id="sync-last">never synced</span>
-      <span class="sep">·</span>
-      <span id="sync-station" class="muted">no base station</span>
-    </div>
-    <button type="button" id="sync-btn" disabled>Sync now</button>
-    <p id="sync-msg" class="muted" hidden></p>
-  </section>
+          <section class="result" id="result" hidden>
+            <article class="answer-col">
+              <h2 class="sr-only">Answer</h2>
+              <p class="answer-text" id="answer"></p>
+              <p class="verified" id="verified"></p>
+              <p class="rewrites" id="rewrites" hidden></p>
+            </article>
+            <aside class="sources-col" aria-labelledby="sources-title">
+              <h2 class="eyebrow" id="sources-title">Sources</h2>
+              <ol class="sources" id="sources"></ol>
+            </aside>
+          </section>
 
-  <footer>Answers come only from the PDFs in the library. If the library does not cover a question, Nunatak says so instead of guessing.</footer>
-  <script src="app.js"></script>
+          <section class="refused" id="refused" hidden>
+            <h2>Not in the library</h2>
+            <p class="why" id="refused-why"></p>
+            <p class="rewrites" id="refused-rewrites" hidden></p>
+            <details id="nearest-box">
+              <summary>Closest passages found (not used)</summary>
+              <ol class="nearest" id="nearest"></ol>
+            </details>
+          </section>
+        </div>
+
+        <div class="intro" id="intro">
+          <div><h3>Cited</h3><p>Every answer names the document and page. Open any citation to check it against the original PDF.</p></div>
+          <div><h3>Gated</h3><p>If the library has no close passage, the model is not asked. You get "Not in the library", not a guess.</p></div>
+          <div><h3>Offline</h3><p>Runs on this machine with a local model. No network calls; the library syncs from a base station.</p></div>
+        </div>
+      </section>
+
+      <!-- LIBRARY -->
+      <section class="view" id="view-library" hidden aria-labelledby="lib-title">
+        <div id="lib-list">
+          <h1 class="view-title" id="lib-title">Library</h1>
+          <form class="lib-tools" id="lib-search-form" role="search" autocomplete="off">
+            <label class="field search"><span class="lbl">Search</span><input id="lib-q" type="search" placeholder="Search passages (no LLM)…"></label>
+            <button class="btn" type="submit">Search</button>
+            <label class="field"><span class="lbl">Filter</span><input id="lib-filter" type="text" placeholder="Title or tag"></label>
+            <label class="field"><span class="lbl">Sort</span>
+              <select id="lib-sort"><option value="title">Title</option><option value="pages">Pages</option><option value="chunks">Passages</option></select>
+            </label>
+          </form>
+          <div id="lib-hits-wrap" hidden>
+            <p class="search-meta" id="lib-hits-meta"></p>
+            <ol class="hits" id="lib-hits"></ol>
+          </div>
+          <div class="docs" id="docs"></div>
+        </div>
+
+        <div id="reader-view" hidden>
+          <div class="reader-head">
+            <button class="btn" type="button" id="reader-back">← Library</button>
+            <h2 id="reader-title"></h2>
+            <div class="jumper">
+              <button type="button" id="pg-prev" aria-label="Previous page">‹</button>
+              <label>p. <input id="pg" type="number" min="1" inputmode="numeric" aria-label="Page"></label>
+              <span>/ <span id="pg-total">0</span></span>
+              <button type="button" id="pg-next" aria-label="Next page">›</button>
+            </div>
+          </div>
+          <div class="panes">
+            <section class="pane" aria-label="Original PDF">
+              <div class="pane-head"><span>Original PDF</span><a id="pdf-open" target="_blank" rel="noopener">Open PDF ↗</a></div>
+              <iframe id="pdf" title="Original PDF"></iframe>
+              <div class="pdf-fallback" id="pdf-fallback" hidden>This browser can't show PDFs inline. <a id="pdf-open2" target="_blank" rel="noopener">Open the PDF</a> in a new tab.</div>
+            </section>
+            <section class="pane" aria-label="Extracted text">
+              <div class="pane-head"><span>What Nunatak reads · text as indexed</span><span id="reader-chunks"></span></div>
+              <div class="reader" id="reader" tabindex="0"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- INSIGHTS -->
+      <section class="view" id="view-insights" hidden aria-labelledby="ins-title">
+        <h1 class="view-title" id="ins-title">Insights</h1>
+        <div id="insights"></div>
+      </section>
+    </main>
+  </div>
+
+  <aside class="drawer" id="drawer" hidden aria-label="Documents">
+    <div class="drawer-head"><h2>Documents</h2><button class="btn" type="button" id="drawer-close">Close</button></div>
+    <ul id="drawer-list"></ul>
+  </aside>
+
+  <dialog class="confirm" id="confirm-reset">
+    <h2>Reset usage statistics?</h2>
+    <p>This clears the question counts, scores and timings in data/stats.json. The library and eval results are not touched.</p>
+    <div class="row"><button class="btn" type="button" id="reset-cancel">Cancel</button><button class="btn danger" type="button" id="reset-ok">Reset</button></div>
+  </dialog>
+
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
