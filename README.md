@@ -33,7 +33,7 @@ From here on you can switch the internet off.
 ```sh
 nunatak ingest --library ./library        # PDFs -> chunks -> embeddings -> data/index.json
 nunatak serve --port 8080                 # web UI at http://127.0.0.1:8080
-nunatak ask "Is mining allowed in Antarctica?"
+nunatak ask "Are mineral resource activities allowed in Antarctica?"
 nunatak ask --json "..."                  # full response as JSON
 nunatak ask --retrieve-only "..."         # ranked passages and scores, no LLM call
 nunatak eval --file eval/questions.json   # scores the eval set, writes eval/results.md

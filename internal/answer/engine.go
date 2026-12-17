@@ -110,7 +110,7 @@ func (e *Engine) Ask(ctx context.Context, question string) (Response, error) {
 	}
 
 	check := CheckCitations(raw, len(ret.Results))
-	if IsRefusal(raw) && !check.Valid {
+	if IsRefusal(raw) {
 		e.logf("model: refused")
 		return refuse(ReasonModel), nil
 	}

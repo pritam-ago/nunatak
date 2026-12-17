@@ -10,7 +10,7 @@
   const EXAMPLES = [
     "Can military bases be built in Antarctica?",
     "Who has sovereignty over Svalbard?",
-    "Is mining allowed in Antarctica?",
+    "Are mineral resource activities allowed in Antarctica?",
     "How do I treat frostbite?",
     "What is the boiling point of diesel at -40°C?",
   ];

@@ -152,10 +152,16 @@ func TestEngineRejectsUncitedAndInventedSources(t *testing.T) {
 }
 
 func TestEngineModelRefusal(t *testing.T) {
-	e, _ := engine(0.8, "Not in the library.")
-	r, _ := e.Ask(context.Background(), "Who won the 1998 World Cup?")
-	if !r.Refused || r.RefusalReason != ReasonModel {
-		t.Fatalf("got %+v", r)
+	for _, reply := range []string{
+		"Not in the library.",
+		// Hedged answer: cites loosely related passages, then refuses.
+		"Mining is not mentioned. The treaty bans nuclear explosions [S2]. Not in the library.",
+	} {
+		e, _ := engine(0.8, reply)
+		r, _ := e.Ask(context.Background(), "Is mining allowed?")
+		if !r.Refused || r.RefusalReason != ReasonModel || r.Answer != RefusalText || len(r.Citations) != 0 {
+			t.Fatalf("reply %q: got %+v", reply, r)
+		}
 	}
 }
 

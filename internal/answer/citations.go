@@ -68,9 +68,10 @@ func CheckCitations(answer string, numSources int) CheckResult {
 	return r
 }
 
-// IsRefusal reports whether the model declined to answer.
+// IsRefusal reports whether the model declined to answer. A reply that
+// says "Not in the library" anywhere counts, even after some cited text:
+// the model is saying the sources do not answer the question, and partial
+// answers padded with loosely related citations are not trustworthy.
 func IsRefusal(answer string) bool {
-	a := strings.ToLower(strings.TrimSpace(answer))
-	a = strings.Trim(a, " .*\"'`")
-	return strings.HasPrefix(a, "not in the library")
+	return strings.Contains(strings.ToLower(answer), "not in the library")
 }
